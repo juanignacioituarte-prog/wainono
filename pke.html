@@ -420,7 +420,8 @@ async function del(id){
 
 // ---------------------------------------------------------------------------
 // The maths. Level = last "full" or "level check" + deliveries since
-//                    - feeds since × kg per feed (the value at the time).
+//                    - feeds since × kg per feed (the value at the time),
+//                    in time order, never below 0.
 function compute(){
   const ev = (data.events || []).map(e => Object.assign({}, e, { t: new Date(e.when).getTime() }))
                                 .filter(e => !isNaN(e.t)).sort((a, b) => a.t - b.t);
@@ -446,9 +447,14 @@ function compute(){
   for (const e of ev) if (e.type === 'full' || e.type === 'level') anchor = e;
   let level = null, noRate = 0;
   if (anchor) {
+    // Walk in time order and never go below 0 (Juani, 1 Dec 2026): an empty
+    // silo feeds nothing, so a delivery after it starts from 0. Same as Code.gs.
     level = anchor.type === 'full' ? cap : anchor.value;
-    for (const e of ev) if (e.type === 'delivery' && e.t > anchor.t) level += e.value;
-    for (const m of mk) if (m.t > anchor.t) { level -= m.tonnes; if (m.rate == null) noRate += m.count; }
+    const steps = [];
+    for (const e of ev) if (e.type === 'delivery' && e.t > anchor.t) steps.push({ t: e.t, d: e.value, k: 0 });
+    for (const m of mk) if (m.t > anchor.t) { steps.push({ t: m.t, d: -m.tonnes, k: 1 }); if (m.rate == null) noRate += m.count; }
+    steps.sort((a, b) => a.t - b.t || a.k - b.k);   // same time: delivery first
+    for (const x of steps) level = Math.max(0, level + x.d);
   }
 
   // Per day.
