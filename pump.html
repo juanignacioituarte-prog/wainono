@@ -73,6 +73,19 @@
   #signin p{color:var(--ink2); font-size:14px; margin:0 0 18px;}
   #gsiBtn{display:flex; justify-content:center;}
   .hidden{display:none !important;}
+
+  .al{display:grid; grid-template-columns:1fr repeat(3,52px) 24px; gap:6px; align-items:center;
+    padding:8px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .al .em{overflow-wrap:anywhere;}
+  .al.head{font-size:10px; letter-spacing:.6px; color:var(--ink3); text-transform:uppercase; padding-top:0;}
+  .al > :not(:first-child){text-align:center; justify-self:center;}
+  .al input[type=checkbox]{width:20px; height:20px; accent-color:var(--fill); cursor:pointer;}
+  .al .del{background:none; border:0; color:var(--ink3); font-size:18px; cursor:pointer; padding:0;}
+  .alrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  .alrow input{flex:1 1 180px; min-width:0; background:var(--bg); color:var(--ink);
+    border:1px solid var(--line); border-radius:7px; padding:8px 10px; font-size:13px; font-family:inherit;}
+  #alMsg{margin:8px 0 0;}
+  #alMsg.bad{color:var(--bad);}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -122,6 +135,18 @@
     <div class="card">
       <h2>Flow meters</h2>
       <div id="list"></div>
+    </div>
+
+    <div class="card hidden" id="alertCard">
+      <h2>Email alerts</h2>
+      <div id="alList"></div>
+      <div class="alrow">
+        <input type="email" id="alNew" placeholder="Add an email address"
+               onkeydown="if(event.key==='Enter') addPerson()" />
+        <button class="btn" onclick="addPerson()">Add</button>
+        <button class="btn" id="alSave" onclick="saveAlerts()" disabled>Save</button>
+      </div>
+      <p class="muted" id="alMsg"></p>
     </div>
 
     <p class="muted" id="foot"></p>
@@ -199,6 +224,90 @@ async function call(body){
   return r.json();
 }
 
+// --- email alert choices ---------------------------------------------
+// Kept by the script, so they apply to the emails whoever changes them.
+let alerts = [];
+let alertsDirty = false;   // unsaved edits: a refresh must not wipe them
+let alertsSaving = false;
+let alertsRev = 0;         // bumped on save, so an older read is ignored
+
+function drawAlerts(){
+  const off = alertsSaving ? ' disabled' : '';
+  const box = (i, k, label) => '<input type="checkbox" data-i="' + i + '" data-k="' + k +
+    '" aria-label="' + label + ' for ' + attr(alerts[i].email) + '"' +
+    (alerts[i][k] ? ' checked' : '') + off +
+    ' onchange="setAlert(+this.dataset.i, this.dataset.k, this.checked)">';
+  $('alList').innerHTML =
+    '<div class="al head"><span>Who</span><span>Pump off</span><span>Pump on</span>' +
+    '<span>No data</span><span></span></div>' +
+    alerts.map((p, i) => '<div class="al"><span class="em">' + esc(p.email) + '</span>' +
+      box(i, 'off', 'Pump off') + box(i, 'on', 'Pump on') + box(i, 'stale', 'No data') +
+      '<button class="del" title="Remove" aria-label="Remove ' + attr(p.email) + '" data-i="' + i +
+      '"' + off + ' onclick="removePerson(+this.dataset.i)">&times;</button></div>'
+    ).join('');
+  $('alSave').disabled = !alertsDirty || alertsSaving;
+  $('alSave').textContent = alertsSaving ? 'Saving…' : 'Save';
+}
+
+function attr(s){ return esc(s).replace(/"/g, '&quot;'); }
+
+function alertNote(text, bad){
+  $('alMsg').textContent = text;
+  $('alMsg').className = 'muted' + (bad ? ' bad' : '');
+}
+
+function changed(){
+  alertsDirty = true;
+  drawAlerts();
+  const nobody = !alerts.some(p => p.off);
+  alertNote(nobody ? 'Not saved yet. Warning: nobody will be told when a pump goes off.'
+                   : 'Not saved yet.', nobody);
+}
+
+function setAlert(i, kind, on){ alerts[i][kind] = on; changed(); }
+function removePerson(i){ alerts.splice(i, 1); changed(); }
+
+function addPerson(){
+  if (alertsSaving) return;
+  const email = $('alNew').value.trim().toLowerCase();
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) {
+    alertNote('Type one full email address.', true); return;
+  }
+  if (alerts.some(p => p.email.toLowerCase() === email)) {
+    alertNote('That address is already on the list.', true); return;
+  }
+  alerts.push({ email: email, off: true, on: false, stale: false });
+  $('alNew').value = '';
+  changed();
+}
+
+function showAlerts(list){
+  // an older copy of the script sends no list: leave the box hidden
+  if (!Array.isArray(list)) return;
+  $('alertCard').classList.remove('hidden');
+  if (alertsDirty || alertsSaving) return;
+  alerts = list.map(p => Object.assign({}, p));
+  drawAlerts();
+}
+
+async function saveAlerts(){
+  if (!useSharedToken()) { alertNote('Your sign-in ran out. Sign in again, then Save.', true); return; }
+  alertsSaving = true; alertsRev++;
+  drawAlerts();
+  try {
+    const j = await call({ action: 'saveAlerts', people: alerts });
+    if (!j.ok) throw new Error(j.error || 'not saved');
+    alerts = j.alerts;
+    alertsDirty = false;
+    alertNote('Saved.');
+  } catch (err) {
+    alertNote('Not saved: ' + (err.message || err), true);
+  } finally {
+    alertsSaving = false; alertsRev++;
+    drawAlerts();
+  }
+}
+
 function showSignin(msg){
   $('app').classList.add('hidden');
   $('signin').classList.remove('hidden');
@@ -213,6 +322,7 @@ async function load(){
   }
   $('refresh').disabled = true;
   $('refresh').textContent = 'Checking…';
+  const rev = alertsRev;
   try {
     const j = await call({ action: 'read' });
     if (!j.ok){
@@ -220,6 +330,7 @@ async function load(){
       throw new Error(j.error || 'read failed');
     }
     render(j);
+    if (rev === alertsRev) showAlerts(j.alerts);
   } catch (err) {
     $('warn').innerHTML = '<div class="msg bad">Could not read the portal: ' +
       String(err.message || err).replace(/</g,'&lt;') + '</div>';
