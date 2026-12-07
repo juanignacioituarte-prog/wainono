@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wn-farm-v1.1.121';
+const CACHE_NAME = 'wn-farm-v1.1.122';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
