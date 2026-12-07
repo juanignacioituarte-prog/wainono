@@ -1,8 +1,8 @@
 # Wainono farm app - handover notes
 
 Everything needed to carry on working on this app from another computer.
-Written 2 October 2026, updated 8 December 2026. App version: **v1.1.110**,
-service worker cache `wn-farm-v1.1.124`, Apps Script `2026-12-08-a`.
+Written 2 October 2026, updated 8 December 2026. App version: **v1.1.111**,
+service worker cache `wn-farm-v1.1.125`, Apps Script `2026-12-08-a`.
 
 The index of all projects and the rules is `G:\My Drive\Apps\README.md`
 (`G:\Mi unidad\Apps\README.md` on the Zenbook).
@@ -1098,3 +1098,8 @@ Added 26 November 2026 (Zenbook):
   panel (`sidebar-content`) decides: up 30 px hides the header, down 40 px
   shows it (in the list only when it is at the top). Not on the ⋮ menu or
   in boxes.
+  v1.1.111: the swipe hid the header at once and Juani found it not
+  intuitive, so it is gone. On a phone (max-width 768px) the header and the
+  list now scroll together in `#sidebar-content` (the list has no scroll of
+  its own): scrolling down moves the header away, the top brings it back.
+  The computer keeps the scroll / wheel rule.
