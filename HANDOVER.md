@@ -1,8 +1,8 @@
 # Wainono farm app - handover notes
 
 Everything needed to carry on working on this app from another computer.
-Written 2 October 2026, updated 8 December 2026. App version: **v1.1.106**,
-service worker cache `wn-farm-v1.1.120`, Apps Script `2026-12-08-a`.
+Written 2 October 2026, updated 8 December 2026. App version: **v1.1.107**,
+service worker cache `wn-farm-v1.1.121`, Apps Script `2026-12-08-a`.
 
 The index of all projects and the rules is `G:\My Drive\Apps\README.md`
 (`G:\Mi unidad\Apps\README.md` on the Zenbook).
@@ -1081,3 +1081,9 @@ Added 26 November 2026 (Zenbook):
   has a walk asks "continue that walk?" (`fwAskContinue`); Cancel opens the
   date picker. Not asked from HISTORY > continue walk, or while this phone is
   already walking that date.
+- Farmwalk entry screen (8 Dec 2026, v1.1.107): while + Farmwalk is on in
+  MEASURED, `body.fw-entry` hides everything but the map, the paddock list
+  and the walk controls (Cancel Entry, date, SAVE, progress): the top tabs
+  and ⋮, the averages, VIEW / TOOLS / FILTER rows (`fw-hide-on-entry`),
+  + PARTIAL, search and sort. Cancel Entry brings them back; the typed
+  covers stay (and are already in the sheet).

@@ -1063,6 +1063,16 @@
             margin: 0;
         }
 
+        /* Entering a farmwalk (Juani, 8 Dec 2026): only the map, the paddock
+         * list and the walk controls (Cancel Entry, date, SAVE, progress). */
+        body.fw-entry .header > div:first-child,
+        body.fw-entry #fallback-warning, body.fw-entry #calibration-box,
+        body.fw-entry #header-details .avg-box, body.fw-entry #header-details .sync-note,
+        body.fw-entry .fw-hide-on-entry, body.fw-entry #btn-check,
+        body.fw-entry #search, body.fw-entry #sort-bar { display: none !important; }
+        body.fw-entry #header-details.collapsed { max-height: none !important; opacity: 1; }
+        body.fw-entry #farmwalk-entry-bar { margin-top: 0 !important; }
+
         /* Mobile responsive */
         @media (max-width: 768px) {
             body {
@@ -1724,7 +1734,7 @@
         <div class="header" style="position:relative;">
             <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn-dots" onclick="toggleSettingsMenu()">⋮</button>
-                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.106</span>
+                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.107</span>
                 <div id="settings-menu" class="dropdown-menu">
                     <div class="dropdown-item" id="menu-item-admin" style="display:none;" onclick="switchDashboardMode('admin'); toggleSettingsMenu();">Invite Users</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('health_safety'); toggleSettingsMenu();" style="font-weight: bold; color: #e74c3c;">Health & Safety</div>
@@ -1741,7 +1751,7 @@
                     <div class="dropdown-item" onclick="switchDashboardMode('audio_settings'); toggleSettingsMenu();">Audio & Map Settings</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('weekly_report'); toggleSettingsMenu();">Weekly Area Report</div>
                     <div class="dropdown-item" onclick="location.reload()">Refresh App</div>
-                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.106</div>
+                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.107</div>
                 </div>
                 <div class="mode-toggle-container" style="flex:1; margin-bottom:0;">
                     <button id="btn-mode-man" class="mode-btn"
@@ -1787,7 +1797,7 @@
 
                 <div id="farmwalk-entry-bar" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
                     <!-- VIEW: which covers are shown -->
-                    <div style="display:flex; align-items:center; gap:6px;">
+                    <div class="fw-hide-on-entry" style="display:flex; align-items:center; gap:6px;">
                         <span style="flex:0 0 44px; font-size:9px; font-weight:bold; color:#95a5a6; letter-spacing:0.5px;">VIEW</span>
                         <div style="display:flex; flex:1; border:1.5px solid #2c3e50; border-radius:8px; overflow:hidden;">
                             <button id="fw-view-manual" onclick="setCoverView('manual')" style="flex:1; padding:8px 4px; font-size:11px; font-weight:bold; cursor:pointer; border:none; transition:0.15s;">MEASURED</button>
@@ -1797,7 +1807,7 @@
                     </div>
                     <!-- ADD: entering real covers -->
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span style="flex:0 0 44px; font-size:9px; font-weight:bold; color:#95a5a6; letter-spacing:0.5px;">ADD</span>
+                        <span class="fw-hide-on-entry" style="flex:0 0 44px; font-size:9px; font-weight:bold; color:#95a5a6; letter-spacing:0.5px;">ADD</span>
                         <button id="btn-farmwalk-entry" onclick="farmwalkButton()" style="background:#27ae60; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s;">
                             <span>+</span> Farmwalk
                         </button>
@@ -1811,7 +1821,7 @@
                         <span id="farmwalk-progress" style="display:none; font-size:12px; font-weight:bold; color:#27ae60;"></span>
                     </div>
                     <!-- TOOLS -->
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <div class="fw-hide-on-entry" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span style="flex:0 0 44px; font-size:9px; font-weight:bold; color:#95a5a6; letter-spacing:0.5px;">TOOLS</span>
                         <button id="btn-plan" onclick="switchDashboardMode('plan')" style="background:#8e44ad; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s;">📊 PLAN</button>
                         <button id="btn-farmwalk-history" onclick="switchDashboardMode('farmwalk_history')" style="background:#16a085; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s;">🕘 HISTORY</button>
@@ -1819,7 +1829,7 @@
                         <button id="btn-grazing-order" onclick="openGrazingOrder()" style="background:#d35400; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s;">🐄 GRAZING ORDER</button>
                     </div>
                     <!-- FILTER -->
-                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <div class="fw-hide-on-entry" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                         <span style="flex:0 0 44px; font-size:9px; font-weight:bold; color:#95a5a6; letter-spacing:0.5px;">FILTER</span>
                         <div id="unit-chips" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"></div>
                         <button id="btn-toggle-breaks" onclick="toggleBreaksOnMap()" style="padding:5px 11px; border-radius:14px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap; border:1.5px solid #e67e22; transition:0.15s;">BREAKS ON</button>
@@ -10466,6 +10476,7 @@ Cancel = pick another date.`);
                 if (dateInp) dateInp.style.display = 'none';
                 if (btnSaveAll) btnSaveAll.style.display = 'none';
             }
+            document.body.classList.toggle('fw-entry', isFarmwalkEntryActive && currentDashboardMode === 'manual');
             renderDashboard();
             updateFarmwalkProgress();
         }
@@ -12017,6 +12028,7 @@ Cancel = pick another date.`);
             });
             // The walk controls belong to entering covers, not to the satellite view.
             const walkOn = !isSat && isFarmwalkEntryActive;
+            document.body.classList.toggle('fw-entry', walkOn && mode === 'manual');
             ['farmwalk-entry-date', 'btn-save-farmwalk-all', 'farmwalk-progress'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = walkOn ? 'inline-block' : 'none';
