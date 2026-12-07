@@ -1734,7 +1734,7 @@
         <div class="header" style="position:relative;">
             <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn-dots" onclick="toggleSettingsMenu()">⋮</button>
-                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.108</span>
+                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.109</span>
                 <div id="settings-menu" class="dropdown-menu">
                     <div class="dropdown-item" id="menu-item-admin" style="display:none;" onclick="switchDashboardMode('admin'); toggleSettingsMenu();">Invite Users</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('health_safety'); toggleSettingsMenu();" style="font-weight: bold; color: #e74c3c;">Health & Safety</div>
@@ -1751,7 +1751,7 @@
                     <div class="dropdown-item" onclick="switchDashboardMode('audio_settings'); toggleSettingsMenu();">Audio & Map Settings</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('weekly_report'); toggleSettingsMenu();">Weekly Area Report</div>
                     <div class="dropdown-item" onclick="location.reload()">Refresh App</div>
-                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.108</div>
+                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.109</div>
                 </div>
                 <div class="mode-toggle-container" style="flex:1; margin-bottom:0;">
                     <button id="btn-mode-man" class="mode-btn"
@@ -9155,6 +9155,40 @@
             details.classList.toggle('collapsed');
             toggle.classList.toggle('collapsed');
         }
+
+        /* The header hides itself while the paddock list is scrolled down
+         * (Juani, 8 Dec 2026), so the list gets the room. Back at the top, one
+         * more pull up (finger or mouse wheel) brings it back. The ▼ arrow
+         * still works by hand. */
+        function setHeaderCollapsed(on) {
+            const details = document.getElementById('header-details');
+            const toggle = document.getElementById('header-toggle');
+            if (!details || details.classList.contains('collapsed') === on) return;
+            details.classList.toggle('collapsed', on);
+            if (toggle) toggle.classList.toggle('collapsed', on);
+        }
+        (function autoHideHeader() {
+            const start = () => {
+                const list = document.getElementById('list');
+                if (!list) return;
+                let lastTop = 0, touchY = null;
+                list.addEventListener('scroll', () => {
+                    const top = list.scrollTop;
+                    if (top > lastTop && top > 40) setHeaderCollapsed(true);
+                    lastTop = top;
+                }, { passive: true });
+                list.addEventListener('wheel', e => {
+                    if (list.scrollTop <= 0 && e.deltaY < 0) setHeaderCollapsed(false);
+                }, { passive: true });
+                list.addEventListener('touchstart', e => { touchY = list.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+                list.addEventListener('touchmove', e => {
+                    if (touchY === null) return;
+                    if (list.scrollTop > 0) { touchY = null; return; }
+                    if (e.touches[0].clientY - touchY > 40) { setHeaderCollapsed(false); touchY = null; }
+                }, { passive: true });
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+        })();
 
         // Float the menu against the viewport rather than the header. The sidebar
         // moves between the side and the bottom of the screen and shrinks to the

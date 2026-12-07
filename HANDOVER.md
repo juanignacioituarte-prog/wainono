@@ -1,8 +1,8 @@
 # Wainono farm app - handover notes
 
 Everything needed to carry on working on this app from another computer.
-Written 2 October 2026, updated 8 December 2026. App version: **v1.1.108**,
-service worker cache `wn-farm-v1.1.122`, Apps Script `2026-12-08-a`.
+Written 2 October 2026, updated 8 December 2026. App version: **v1.1.109**,
+service worker cache `wn-farm-v1.1.123`, Apps Script `2026-12-08-a`.
 
 The index of all projects and the rules is `G:\My Drive\Apps\README.md`
 (`G:\Mi unidad\Apps\README.md` on the Zenbook).
@@ -1089,3 +1089,7 @@ Added 26 November 2026 (Zenbook):
   covers stay (and are already in the sheet).
 - The FARMWALK tab opens on MEASURED again (8 Dec 2026, v1.1.108,
   `openFarmwalkTab`); this replaces the ESTIMATED default of v1.1.80.
+- The header (▼ part) hides itself when the paddock list is scrolled down
+  (8 Dec 2026, v1.1.109, `autoHideHeader` / `setHeaderCollapsed`); back at
+  the top, one more pull up (touch 40 px or mouse wheel) shows it again.
+  The ▼ arrow still works by hand.
