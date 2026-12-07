@@ -1,8 +1,8 @@
 # Wainono farm app - handover notes
 
 Everything needed to carry on working on this app from another computer.
-Written 2 October 2026, updated 8 December 2026. App version: **v1.1.109**,
-service worker cache `wn-farm-v1.1.123`, Apps Script `2026-12-08-a`.
+Written 2 October 2026, updated 8 December 2026. App version: **v1.1.110**,
+service worker cache `wn-farm-v1.1.124`, Apps Script `2026-12-08-a`.
 
 The index of all projects and the rules is `G:\My Drive\Apps\README.md`
 (`G:\Mi unidad\Apps\README.md` on the Zenbook).
@@ -1093,3 +1093,8 @@ Added 26 November 2026 (Zenbook):
   (8 Dec 2026, v1.1.109, `autoHideHeader` / `setHeaderCollapsed`); back at
   the top, one more pull up (touch 40 px or mouse wheel) shows it again.
   The ▼ arrow still works by hand.
+  v1.1.110: on a phone the open header left the list about 30 px, so it
+  never scrolled and nothing happened. Now a finger swipe anywhere in the
+  panel (`sidebar-content`) decides: up 30 px hides the header, down 40 px
+  shows it (in the list only when it is at the top). Not on the ⋮ menu or
+  in boxes.

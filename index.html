@@ -1734,7 +1734,7 @@
         <div class="header" style="position:relative;">
             <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn-dots" onclick="toggleSettingsMenu()">⋮</button>
-                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.109</span>
+                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.110</span>
                 <div id="settings-menu" class="dropdown-menu">
                     <div class="dropdown-item" id="menu-item-admin" style="display:none;" onclick="switchDashboardMode('admin'); toggleSettingsMenu();">Invite Users</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('health_safety'); toggleSettingsMenu();" style="font-weight: bold; color: #e74c3c;">Health & Safety</div>
@@ -1751,7 +1751,7 @@
                     <div class="dropdown-item" onclick="switchDashboardMode('audio_settings'); toggleSettingsMenu();">Audio & Map Settings</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('weekly_report'); toggleSettingsMenu();">Weekly Area Report</div>
                     <div class="dropdown-item" onclick="location.reload()">Refresh App</div>
-                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.109</div>
+                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.110</div>
                 </div>
                 <div class="mode-toggle-container" style="flex:1; margin-bottom:0;">
                     <button id="btn-mode-man" class="mode-btn"
@@ -9158,7 +9158,7 @@
 
         /* The header hides itself while the paddock list is scrolled down
          * (Juani, 8 Dec 2026), so the list gets the room. Back at the top, one
-         * more pull up (finger or mouse wheel) brings it back. The ▼ arrow
+         * more pull down of the finger (or mouse wheel up) brings it back. The ▼ arrow
          * still works by hand. */
         function setHeaderCollapsed(on) {
             const details = document.getElementById('header-details');
@@ -9180,11 +9180,22 @@
                 list.addEventListener('wheel', e => {
                     if (list.scrollTop <= 0 && e.deltaY < 0) setHeaderCollapsed(false);
                 }, { passive: true });
-                list.addEventListener('touchstart', e => { touchY = list.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-                list.addEventListener('touchmove', e => {
+                /* On a phone the open header leaves the list about 30 px, too
+                 * little to scroll, so a finger swipe anywhere in the panel
+                 * decides: up hides the header, down shows it again (in the
+                 * list only once it is back at the top). */
+                const panel = document.getElementById('sidebar-content') || list;
+                let inList = false;
+                panel.addEventListener('touchstart', e => {
+                    if (e.target.closest && e.target.closest('#settings-menu, input, select, textarea')) { touchY = null; return; }
+                    touchY = e.touches[0].clientY;
+                    inList = list.contains(e.target);
+                }, { passive: true });
+                panel.addEventListener('touchmove', e => {
                     if (touchY === null) return;
-                    if (list.scrollTop > 0) { touchY = null; return; }
-                    if (e.touches[0].clientY - touchY > 40) { setHeaderCollapsed(false); touchY = null; }
+                    const dy = e.touches[0].clientY - touchY;
+                    if (dy < -30) { setHeaderCollapsed(true); touchY = null; }
+                    else if (dy > 40 && (!inList || list.scrollTop <= 0)) { setHeaderCollapsed(false); touchY = null; }
                 }, { passive: true });
             };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
