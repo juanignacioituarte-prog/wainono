@@ -1724,7 +1724,7 @@
         <div class="header" style="position:relative;">
             <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn-dots" onclick="toggleSettingsMenu()">⋮</button>
-                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.104</span>
+                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.105</span>
                 <div id="settings-menu" class="dropdown-menu">
                     <div class="dropdown-item" id="menu-item-admin" style="display:none;" onclick="switchDashboardMode('admin'); toggleSettingsMenu();">Invite Users</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('health_safety'); toggleSettingsMenu();" style="font-weight: bold; color: #e74c3c;">Health & Safety</div>
@@ -1741,7 +1741,7 @@
                     <div class="dropdown-item" onclick="switchDashboardMode('audio_settings'); toggleSettingsMenu();">Audio & Map Settings</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('weekly_report'); toggleSettingsMenu();">Weekly Area Report</div>
                     <div class="dropdown-item" onclick="location.reload()">Refresh App</div>
-                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.104</div>
+                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.105</div>
                 </div>
                 <div class="mode-toggle-container" style="flex:1; margin-bottom:0;">
                     <button id="btn-mode-man" class="mode-btn"
@@ -9616,12 +9616,26 @@
             }
         } catch (e) { farmwalkDraft = {}; }
 
+        /* Covers were lost mid-walk (Juani, 8 Dec 2026): when the phone's
+         * storage is full the write fails, the covers live only in memory, and
+         * a reload (new version, phone closing the tab) loses them. On a failed
+         * write, drop the caches the app rebuilds from the sheet and try again;
+         * if it still fails, the progress line says so in red. */
+        const FW_DROPPABLE_CACHES = ['growth_weather_v1', 'wn_cached_farmwalk_csv', 'wn_cached_manual_data',
+                                     'partial_walks_cache', 'out_parts_cache', 'fert_cache'];
+        let farmwalkDraftKeptOk = true;
         function persistFarmwalkDraft() {
             const v = document.getElementById('farmwalk-entry-date')?.value;
             if (v) farmwalkDraftDate = v;
+            const data = JSON.stringify({ date: farmwalkDraftDate, values: farmwalkDraft });
             try {
-                localStorage.setItem('wn_farmwalk_draft', JSON.stringify({ date: farmwalkDraftDate, values: farmwalkDraft }));
-            } catch (e) {}
+                localStorage.setItem('wn_farmwalk_draft', data);
+                farmwalkDraftKeptOk = true;
+            } catch (e) {
+                FW_DROPPABLE_CACHES.forEach(k => { try { localStorage.removeItem(k); } catch (e2) {} });
+                try { localStorage.setItem('wn_farmwalk_draft', data); farmwalkDraftKeptOk = true; }
+                catch (e3) { farmwalkDraftKeptOk = false; }
+            }
         }
 
         /* A cover of 0 is never saved. A paddock with no grass to measure is
@@ -9752,7 +9766,8 @@
             if (!el || !isFarmwalkEntryActive) return;
             const total = manualModeData.filter(p => !p.isOut).length;
             const done = Object.keys(farmwalkDraft).filter(n => String(farmwalkDraft[n]).trim() !== '').length;
-            el.textContent = `${done} of ${total} walked`;
+            el.textContent = `${done} of ${total} walked` + (farmwalkDraftKeptOk ? '' : ' · ⚠ PHONE FULL: NOT KEPT, SAVE NOW');
+            el.style.color = farmwalkDraftKeptOk ? '#27ae60' : '#e74c3c';
         }
 
         /* ===== FARMWALK HISTORY =====
@@ -9849,7 +9864,11 @@
         function continueFarmwalk(key) {
             const d = new Date(key);
             fwHistoryEditKey = null;
-            clearFarmwalkDraft();                     // start from what the sheet has
+            // Start from what the sheet has, but never drop typed covers without asking.
+            const unsaved = unsavedDraftCount();
+            if (unsaved > 0 && !confirm(`This phone has ${unsaved} cover${unsaved === 1 ? '' : 's'} typed for the walk of ${fmtNZ(new Date(farmwalkDraftDate + 'T12:00:00'))} that ${unsaved === 1 ? 'is' : 'are'} not saved.\n\n` +
+                                        `OK = throw ${unsaved === 1 ? 'it' : 'them'} away and continue this walk.\nCancel = keep ${unsaved === 1 ? 'it' : 'them'}.`)) return;
+            clearFarmwalkDraft();
             switchDashboardMode('manual');
             const dateInp = document.getElementById('farmwalk-entry-date');
             if (dateInp) dateInp.value = toDateInputValue(d);
