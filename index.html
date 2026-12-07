@@ -1724,7 +1724,7 @@
         <div class="header" style="position:relative;">
             <div style="display:flex; align-items:center; gap:8px;">
                 <button class="btn-dots" onclick="toggleSettingsMenu()">⋮</button>
-                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.105</span>
+                <span style="font-size: 9px; color: #bdc3c7; font-weight: normal; margin-left: -2px; cursor: pointer; user-select: none;" onclick="toggleSettingsMenu()">v1.1.106</span>
                 <div id="settings-menu" class="dropdown-menu">
                     <div class="dropdown-item" id="menu-item-admin" style="display:none;" onclick="switchDashboardMode('admin'); toggleSettingsMenu();">Invite Users</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('health_safety'); toggleSettingsMenu();" style="font-weight: bold; color: #e74c3c;">Health & Safety</div>
@@ -1741,7 +1741,7 @@
                     <div class="dropdown-item" onclick="switchDashboardMode('audio_settings'); toggleSettingsMenu();">Audio & Map Settings</div>
                     <div class="dropdown-item" onclick="switchDashboardMode('weekly_report'); toggleSettingsMenu();">Weekly Area Report</div>
                     <div class="dropdown-item" onclick="location.reload()">Refresh App</div>
-                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.105</div>
+                    <div style="font-size: 8px; color: #bdc3c7; padding: 5px 10px; border-top: 1px solid #eee; text-align: center;">v1.1.106</div>
                 </div>
                 <div class="mode-toggle-container" style="flex:1; margin-bottom:0;">
                     <button id="btn-mode-man" class="mode-btn"
@@ -9608,11 +9608,17 @@
          * date cannot be matched to a walk, so they are dropped. */
         let farmwalkDraft = {};
         let farmwalkDraftDate = null;     // yyyy-mm-dd
+        // Covers this phone already sent to the sheet for farmwalkDraftDate, and
+        // rows it sent that must come out again (box cleared, wrong date).
+        let fwSentCovers = {};            // name -> cover
+        let fwRemovals = [];              // { date: yyyy-mm-dd, name }
         try {
             const saved = JSON.parse(localStorage.getItem('wn_farmwalk_draft') || 'null');
             if (saved && saved.date && saved.values && typeof saved.values === 'object') {
                 farmwalkDraft = saved.values;
                 farmwalkDraftDate = saved.date;
+                if (saved.sent && typeof saved.sent === 'object') fwSentCovers = saved.sent;
+                if (Array.isArray(saved.removals)) fwRemovals = saved.removals;
             }
         } catch (e) { farmwalkDraft = {}; }
 
@@ -9627,7 +9633,7 @@
         function persistFarmwalkDraft() {
             const v = document.getElementById('farmwalk-entry-date')?.value;
             if (v) farmwalkDraftDate = v;
-            const data = JSON.stringify({ date: farmwalkDraftDate, values: farmwalkDraft });
+            const data = JSON.stringify({ date: farmwalkDraftDate, values: farmwalkDraft, sent: fwSentCovers, removals: fwRemovals });
             try {
                 localStorage.setItem('wn_farmwalk_draft', data);
                 farmwalkDraftKeptOk = true;
@@ -9657,17 +9663,95 @@
         }
 
         function rememberFarmwalkDraft(name, value) {
-            if (value === '' || value === null || value === undefined) delete farmwalkDraft[name];
+            if (value === '' || value === null || value === undefined) {
+                delete farmwalkDraft[name];
+                // Sent from here, now cleared: take the row out of the sheet too.
+                if (fwSentCovers[name] !== undefined && farmwalkDraftDate) {
+                    fwRemovals.push({ date: farmwalkDraftDate, name });
+                    delete fwSentCovers[name];
+                }
+            }
             else farmwalkDraft[name] = value;
             persistFarmwalkDraft();
             updateFarmwalkProgress();
+            if (isFarmwalkEntryActive) scheduleFarmwalkSend();
         }
 
         function clearFarmwalkDraft() {
             farmwalkDraft = {};
             farmwalkDraftDate = null;
+            fwSentCovers = {};
             try { localStorage.removeItem('wn_farmwalk_draft'); } catch (e) {}
         }
+
+        /* Each cover goes to the sheet as soon as it is typed (Juani, 8 Dec
+         * 2026), so a walk no longer depends on the phone keeping its draft.
+         * 2 s after the last key the new covers go with farmwalk_load 'merge'
+         * (only those paddocks' rows for the date, changed in place). No signal:
+         * they wait and are tried again every 30 s, when the app comes back to
+         * the screen, and on the next cover. SAVE FARMWALK still sends the
+         * whole walk. Rows this phone sent come out again with remove:true
+         * when the box is cleared or the date changes. */
+        let fwSendTimer = null, fwSending = false, fwSendFailed = false;
+        function fwNzDate(iso) {
+            const parts = String(iso).split('-');
+            return parts.length === 3 ? `${Number(parts[2])}/${Number(parts[1])}/${parts[0]}` : iso;
+        }
+        function fwPendingCovers() {
+            if (!farmwalkDraftDate) return [];
+            const key = new Date(farmwalkDraftDate + 'T12:00:00').toDateString();
+            return Object.keys(farmwalkDraft).filter(n => {
+                const v = parseFloat(farmwalkDraft[n]);
+                return isFinite(v) && v > 0 && fwSentCovers[n] !== v && sheetCoverOn(n, key) !== v;
+            });
+        }
+        function scheduleFarmwalkSend(ms) {
+            clearTimeout(fwSendTimer);
+            fwSendTimer = setTimeout(sendFarmwalkCovers, ms == null ? 2000 : ms);
+        }
+        async function fwPostLoad(dateIso, entries) {
+            const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({
+                type: 'farmwalk_load', sheetName: 'Farmwalks', date: fwNzDate(dateIso), mode: 'merge', entries }) });
+            const d = await res.json();
+            return !!(d && d.status === 'success');
+        }
+        async function sendFarmwalkCovers() {
+            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.length <= 5) return;
+            if (fwSending) { scheduleFarmwalkSend(1500); return; }
+            const names = fwPendingCovers();
+            const removals = fwRemovals.slice();
+            if (!names.length && !removals.length) return;
+            fwSending = true;
+            let ok = true;
+            try {
+                // Removals first, one message per date.
+                const byDate = {};
+                removals.forEach(r => { (byDate[r.date] = byDate[r.date] || []).push(r.name); });
+                for (const d of Object.keys(byDate)) {
+                    if (await fwPostLoad(d, byDate[d].map(n => ({ paddock: n, cover: 0, remove: true })))) {
+                        fwRemovals = fwRemovals.filter(r => !(r.date === d && byDate[d].includes(r.name)));
+                    } else ok = false;
+                }
+                if (names.length) {
+                    const date = farmwalkDraftDate;
+                    const vals = {};
+                    names.forEach(n => { vals[n] = parseFloat(farmwalkDraft[n]); });
+                    if (await fwPostLoad(date, names.map(n => ({ paddock: n, cover: vals[n], reason: '' })))) {
+                        if (date === farmwalkDraftDate) names.forEach(n => { fwSentCovers[n] = vals[n]; });
+                    } else ok = false;
+                }
+            } catch (e) { ok = false; }
+            fwSending = false;
+            fwSendFailed = !ok;
+            if (farmwalkDraftDate) persistFarmwalkDraft();
+            updateFarmwalkProgress();
+            if (!ok) scheduleFarmwalkSend(30000);
+            else if (fwPendingCovers().length || fwRemovals.length) scheduleFarmwalkSend(500);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && (fwPendingCovers().length || fwRemovals.length)) scheduleFarmwalkSend(1000);
+        });
+        window.addEventListener('online', () => scheduleFarmwalkSend(1000));
 
         // The cover the sheet has for this paddock on this day, or null.
         function sheetCoverOn(name, dayKey) {
@@ -9683,7 +9767,7 @@
             const key = new Date(farmwalkDraftDate + 'T12:00:00').toDateString();
             return Object.keys(farmwalkDraft).filter(n => {
                 const v = parseFloat(farmwalkDraft[n]);
-                return isFinite(v) && sheetCoverOn(n, key) !== v;
+                return isFinite(v) && fwSentCovers[n] !== v && sheetCoverOn(n, key) !== v;
             }).length;
         }
 
@@ -9710,15 +9794,49 @@
         /* A new date in the box. Covers that only came from the sheet for the
          * old date go; covers typed and not saved yet move to the new date (you
          * started typing, then noticed the date was wrong). */
+        /* One walk per day (Juani, 8 Dec 2026). A date that already has a walk
+         * is that walk, continued: covers can be changed and paddocks added
+         * (saves merge into that date's rows). When a walk is opened on such a
+         * date, say so; Cancel = pick another date. Not asked again while this
+         * phone is already walking it. */
+        function fwWalkSizeOn(iso) {
+            if (!iso) return 0;
+            const key = new Date(iso + 'T12:00:00').toDateString();
+            return manualModeData.filter(p => (p.entries || []).some(e => e.dateObj && e.dateObj.toDateString() === key && e.cover > 0)).length;
+        }
+        let fwContinuing = false;         // HISTORY > continue walk: already chosen
+        function fwAskContinue(iso) {
+            if (fwContinuing) return true;
+            const n = fwWalkSizeOn(iso);
+            if (!n) return true;
+            if (farmwalkDraftDate === iso && (unsavedDraftCount() > 0 || Object.keys(fwSentCovers).length > 0)) return true;
+            return confirm(`There is already a walk on ${fmtNZ(new Date(iso + 'T12:00:00'))} (${n} paddock${n === 1 ? '' : 's'}).
+
+` +
+                           `OK = continue that walk: change covers or add paddocks.
+Cancel = pick another date.`);
+        }
+
         function onFarmwalkDateChange() {
             if (!isFarmwalkEntryActive) return;
-            if (farmwalkDraftDate) {
+            const newDate = document.getElementById('farmwalk-entry-date')?.value;
+            if (newDate && newDate !== farmwalkDraftDate && !fwAskContinue(newDate)) {
+                const dateInp = document.getElementById('farmwalk-entry-date');
+                if (dateInp) { dateInp.value = farmwalkDraftDate || ''; try { dateInp.showPicker(); } catch (e) {} }
+                return;
+            }
+            if (farmwalkDraftDate && farmwalkDraftDate !== newDate) {
                 const oldKey = new Date(farmwalkDraftDate + 'T12:00:00').toDateString();
                 Object.keys(farmwalkDraft).forEach(n => {
+                    if (fwSentCovers[n] !== undefined) return;          // typed here: moves with the date
                     if (sheetCoverOn(n, oldKey) === parseFloat(farmwalkDraft[n])) delete farmwalkDraft[n];
                 });
+                // Rows this phone sent under the old date come out of it.
+                Object.keys(fwSentCovers).forEach(n => fwRemovals.push({ date: farmwalkDraftDate, name: n }));
+                fwSentCovers = {};
             }
             persistFarmwalkDraft();
+            scheduleFarmwalkSend(500);
             prefillFarmwalkFromSheet();
             renderDashboard();
             updateFarmwalkProgress();
@@ -9766,8 +9884,11 @@
             if (!el || !isFarmwalkEntryActive) return;
             const total = manualModeData.filter(p => !p.isOut).length;
             const done = Object.keys(farmwalkDraft).filter(n => String(farmwalkDraft[n]).trim() !== '').length;
-            el.textContent = `${done} of ${total} walked` + (farmwalkDraftKeptOk ? '' : ' · ⚠ PHONE FULL: NOT KEPT, SAVE NOW');
-            el.style.color = farmwalkDraftKeptOk ? '#27ae60' : '#e74c3c';
+            const waiting = fwPendingCovers().length;
+            const sendNote = !waiting ? ' · ✓ in sheet'
+                : fwSendFailed ? ` · ⚠ ${waiting} waiting for signal` : ` · ${waiting} sending…`;
+            el.textContent = `${done} of ${total} walked` + sendNote + (farmwalkDraftKeptOk ? '' : ' · ⚠ PHONE FULL: NOT KEPT, SAVE NOW');
+            el.style.color = !farmwalkDraftKeptOk || (waiting && fwSendFailed) ? '#e74c3c' : '#27ae60';
         }
 
         /* ===== FARMWALK HISTORY =====
@@ -9874,7 +9995,9 @@
             if (dateInp) dateInp.value = toDateInputValue(d);
 
             if (!isFarmwalkEntryActive) {
-                toggleFarmwalkEntryMode();            // prefills on the way in
+                fwContinuing = true;
+                try { toggleFarmwalkEntryMode(); }    // prefills on the way in
+                finally { fwContinuing = false; }
             } else {
                 prefillFarmwalkFromSheet();           // already open: fill it here
                 renderDashboard();
@@ -10324,6 +10447,7 @@
                     }
                 }
                 matchDraftToEntryDate();
+                if (dateInp && !fwAskContinue(dateInp.value)) { try { dateInp.showPicker(); } catch (e) { dateInp.focus(); } }
                 if (btnSaveAll) btnSaveAll.style.display = 'inline-block';
                 const prog = document.getElementById('farmwalk-progress');
                 if (prog) prog.style.display = 'inline-block';
@@ -10331,6 +10455,7 @@
                 // Continuing a walk: show what is already on the sheet for this
                 // date, so the blanks are the paddocks still to do.
                 prefillFarmwalkFromSheet();
+                scheduleFarmwalkSend(1000);           // covers left unsent last time
             } else {
                 const prog = document.getElementById('farmwalk-progress');
                 if (prog) prog.style.display = 'none';

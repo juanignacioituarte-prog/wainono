@@ -40,7 +40,7 @@
 
 // Bump this whenever the script changes. ?type=version says what is actually
 // deployed, so "did the paste take?" is a question with an answer.
-var SCRIPT_VERSION = "2026-11-01-a";
+var SCRIPT_VERSION = "2026-12-08-a";
 
 function jsonResponse(data) {
   return ContentService.createTextOutput(JSON.stringify(data))
@@ -1643,6 +1643,10 @@ function loadFarmwalk(payload) {
    * The default, full replace, is what the history screen needs: clearing a
    * box there must actually remove that paddock from the walk, and deleting a
    * walk sends no paddocks at all.
+   *
+   * An entry with remove:true (merge only) takes that paddock's row for the
+   * date out and adds nothing: the farm app sends it when a cover it already
+   * sent is cleared, or moves to another date (8 Dec 2026).
    */
   var merge = (payload.mode === 'merge');
   var mine = {};
@@ -1673,7 +1677,7 @@ function loadFarmwalk(payload) {
     for (var r = 0; r < cur.length; r++) {
       if (!sameFarmwalkDate(cur[r][0], date)) continue;
       var k = normalisePaddockKey(cur[r][1]);
-      if (!byKey[k] || inPlace[k]) continue;
+      if (!byKey[k] || inPlace[k] || byKey[k].remove) continue;
       var e0 = byKey[k];
       var cells = [Number(e0.cover) || 0];
       if (lastCol > 3) cells.push(e0.reason ? String(e0.reason) : "");
@@ -1698,6 +1702,7 @@ function loadFarmwalk(payload) {
   var rows = [];
   payload.entries.forEach(function(e) {
     if (!e || !e.paddock) return;
+    if (e.remove) return;                                  // merge + remove: the row only goes
     if (inPlace[normalisePaddockKey(e.paddock)]) return;   // already written in its row
     var row = [];
     for (var c = 0; c < lastCol; c++) row.push("");

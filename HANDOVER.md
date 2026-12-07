@@ -1,8 +1,8 @@
 # Wainono farm app - handover notes
 
 Everything needed to carry on working on this app from another computer.
-Written 2 October 2026, updated 8 December 2026. App version: **v1.1.105**,
-service worker cache `wn-farm-v1.1.119`, Apps Script `2026-11-01-a`.
+Written 2 October 2026, updated 8 December 2026. App version: **v1.1.106**,
+service worker cache `wn-farm-v1.1.120`, Apps Script `2026-12-08-a`.
 
 The index of all projects and the rules is `G:\My Drive\Apps\README.md`
 (`G:\Mi unidad\Apps\README.md` on the Zenbook).
@@ -1069,3 +1069,15 @@ Added 26 November 2026 (Zenbook):
   (`FW_DROPPABLE_CACHES`) and tries again; if it still fails, the progress
   line turns red: "PHONE FULL: NOT KEPT, SAVE NOW". HISTORY > continue walk
   asks before throwing away typed covers that are not saved.
+- Each farmwalk cover goes to the sheet as it is typed (8 Dec 2026, v1.1.106,
+  Apps Script `2026-12-08-a`): 2 s after the last key, `sendFarmwalkCovers`
+  sends the new covers with farmwalk_load `merge`. No signal: they wait
+  (retry every 30 s, on return to the app, on the next cover); the progress
+  line says "✓ in sheet" or "⚠ n waiting for signal". `fwSentCovers` and
+  `fwRemovals` are kept in the draft. A cleared box, or a date change, sends
+  `remove: true` for rows this phone sent (new in the script: merge entries
+  with remove only delete the row). SAVE FARMWALK still sends the whole walk.
+- One walk per day: opening + Farmwalk (or changing the date) on a date that
+  has a walk asks "continue that walk?" (`fwAskContinue`); Cancel opens the
+  date picker. Not asked from HISTORY > continue walk, or while this phone is
+  already walking that date.
