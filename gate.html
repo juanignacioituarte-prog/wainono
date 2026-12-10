@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1f2b">
+<title>Drafting gate</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Night-blue yard, white working cards. Blue and orange tail paint mark the two sides. */
+:root{
+  --night:#0e1f2b; --bg:#eef1f4; --card:#fff; --ink:#0e1f2b; --soft:#5d6e7a; --fill:#eef2f5;
+  --left:#1d6ff2; --right:#f06a0f; --tag:#ffd21f; --shed2:#5fd38d; --bad:#c9361c; --go:#128a52;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.45 'Figtree',system-ui,sans-serif;padding-bottom:96px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+h2{font-size:19px;font-weight:800;letter-spacing:-.01em;margin-bottom:14px}
+h3{font-size:15px;font-weight:700;margin:20px 0 8px}
+
+header{background:var(--night);color:#fff;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top))}
+.top{max-width:1032px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header b{font-size:21px;font-weight:800;letter-spacing:-.02em}
+#status{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.1);padding:6px 12px;border-radius:99px}
+#status i{width:8px;height:8px;border-radius:50%;background:#3ee08f;flex:none}
+#status.manual i{background:var(--tag)} #status.down i{background:#ff6a4d}
+#banner{background:var(--tag);margin:12px auto 0;max-width:1004px;width:calc(100% - 28px);border-radius:14px;padding:10px 12px 10px 16px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#old-lists{background:var(--bad);color:#fff;margin:12px auto 0;max-width:1004px;width:calc(100% - 28px);border-radius:14px;padding:10px 12px 10px 16px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#old-lists{flex-wrap:wrap}
+#old-lists>span{flex:1 1 220px}
+#old-lists>div{margin-left:auto}
+#old-lists button{background:#fff;color:var(--night);border-radius:10px;padding:9px 12px;flex:none;font-weight:700}
+body.only-remote #old-lists{display:none}
+#banner button{background:var(--night);color:#fff;border-radius:10px;padding:9px 12px;flex:none;font-weight:700}
+
+main{max-width:1032px;margin:0 auto;padding:22px 14px 14px}
+.view{display:none}.view.on{display:block}
+.cols{display:grid;gap:14px;align-items:start}
+.cols>*{min-width:0}
+@media(min-width:800px){.cols{grid-template-columns:1fr 1fr}}
+.panel{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(14,31,43,.06),0 8px 24px -16px rgba(14,31,43,.25)}
+.cols .panel{margin-bottom:0}
+.stack{display:grid;gap:14px}
+label{display:block;font-weight:700;font-size:14px;margin:16px 0 7px}
+input,select,textarea{width:100%;background:var(--fill);border:2px solid transparent;border-radius:12px;padding:12px 14px}
+input:focus,select:focus,textarea:focus{background:#fff;border-color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.note{color:var(--soft);font-size:13px;margin-top:10px}
+.btn{background:var(--night);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;min-height:48px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.plain{background:var(--fill);color:var(--ink)}
+.btn.small{min-height:36px;padding:6px 13px;font-size:13px;border-radius:10px}
+.btn.wide{width:100%;margin-top:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.counts{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.count{background:var(--card);border-radius:16px;padding:10px 6px 9px;text-align:center;font-size:12px;font-weight:700;color:var(--soft);border-bottom:5px solid var(--night);box-shadow:0 1px 2px rgba(14,31,43,.06)}
+.r-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.r-head h2{margin:0}
+.r-head .btn{flex:none;white-space:nowrap}
+.peek{cursor:pointer}
+.peek .peek-cows{display:none;max-height:40vh;overflow:auto;margin-top:8px}
+.peek:hover .peek-cows,.peek:focus .peek-cows{display:flex}
+button.count{font-family:inherit;border-top:0;border-left:0;border-right:0;cursor:pointer;line-height:normal}
+.count b{display:block;font-size:32px;font-weight:800;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.count.left{border-bottom-color:var(--left)} .count.centre{border-bottom-color:#8a9ba7} .count.right{border-bottom-color:var(--right)}
+
+.tag{display:inline-block;background:#fff;box-shadow:inset 0 0 0 1.5px #93a5b2;color:#1b1500;font-weight:800;font-size:15px;line-height:1;padding:10px 8px 5px;min-width:46px;text-align:center;border-radius:6px 6px 13px 13px;position:relative;font-variant-numeric:tabular-nums}
+.tag::before{content:"";position:absolute;top:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:rgba(0,0,0,.3)}
+.tag.unknown{background:#d5dde3}
+.tag.s1{background:var(--tag);box-shadow:none} .tag.s2{background:var(--shed2);box-shadow:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:600;color:var(--soft);margin:0 0 12px}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend .tag{min-width:22px;height:22px;padding:0}
+.side{font-weight:700}
+.side.left{color:var(--left)} .side.right{color:var(--right)} .side.centre{color:var(--soft)} .side.unknown{color:var(--bad)}
+
+#quick-num{font-size:48px;font-weight:800;line-height:1.1;text-align:center;letter-spacing:-.02em;border-radius:16px;padding:12px}
+#quick-num::placeholder{color:#a9b7c1;font-size:24px;font-weight:600;letter-spacing:0}
+#quick-found{min-height:22px;text-align:center;margin:8px 0 12px;color:var(--soft);font-size:14px}
+#quick-found.bad{color:var(--bad);font-weight:700}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.go{color:#fff;border-radius:16px;min-height:74px;font-size:23px;font-weight:800;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.go:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.go.left{background:var(--left)} .go.right{background:var(--right)}
+.go:disabled{background:var(--fill);color:#9fadb8;box-shadow:none;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips:empty{display:none}
+.chip{display:flex;align-items:center;gap:8px;border-radius:12px;padding:5px 6px;background:var(--fill);border-left:5px solid var(--soft)}
+.chip.left{border-left-color:var(--left)} .chip.right{border-left-color:var(--right)}
+.chip button{font-size:20px;line-height:1;padding:2px 6px;color:var(--soft)}
+
+.yard{display:flex;gap:10px;flex-wrap:wrap}
+.shed-box{flex:1 1 150px;min-width:0;background:var(--night);border-radius:18px;overflow:hidden;color:#fff}
+.map{width:100%;max-height:420px;height:auto;display:block}
+.map .floor{fill:#2b414f}
+.map .rail{stroke:#c3d0d9;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.map .arm{transition:transform .45s cubic-bezier(.3,1.25,.5,1)}
+.map .arm line{stroke-width:12;stroke-linecap:round}
+.map .arm circle{fill:#fff}
+.map .exit rect{rx:13px}
+.map .exit text{font-size:15px;font-weight:700;fill:#fff}
+.map .eye circle{fill:#5f7686}
+.map .eye line{stroke:#5f7686;stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round}
+.map .eye.on circle{fill:var(--tag)}
+.map .eye.on line{stroke:var(--tag);stroke-width:5;stroke-dasharray:none}
+.cow{transition:transform .6s ease-in-out}
+.cow text{font-size:19px;font-weight:800;fill:#1b1500}
+.now{padding:10px 12px 12px;font-size:14px;font-weight:600;min-height:62px;background:rgba(0,0,0,.22)}
+@media(prefers-reduced-motion:reduce){.map .arm,.cow{transition:none}}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--fill);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.tick{width:22px;height:22px;accent-color:var(--night);cursor:pointer;display:block}
+#r-table td{cursor:pointer}
+.empty{color:var(--soft);padding:6px 0;font-size:14px}
+.where{font-size:12px;color:var(--soft);font-weight:600}
+
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{margin:0}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;background:var(--fill);border-radius:11px;padding:10px 15px;cursor:pointer;font-weight:700;font-size:14px}
+.seg input:checked+span{background:var(--night);color:#fff}
+.seg .l input:checked+span{background:var(--left)}
+.seg .r input:checked+span{background:var(--right)}
+.seg input:focus-visible+span{outline:3px solid var(--tag);outline-offset:2px}
+.draft{border-bottom:1px solid var(--fill);padding:13px 0;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;font-size:14px}
+.draft:last-child{border-bottom:0}
+.draft strong{font-size:16px}
+.draft.off{opacity:.5}
+.draft summary{cursor:pointer;color:var(--soft);margin-top:4px}
+.drop{border:2px dashed #bccad4;border-radius:14px;padding:16px;text-align:center;display:block;cursor:pointer;font-weight:600;color:var(--soft)}
+.drop.over{background:#fff6cc;border-color:var(--ink)}
+.drop input{display:none}
+.order{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--fill);font-weight:600}
+.order span{flex:1}
+
+.lamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.lamp{border-radius:14px;padding:12px;background:var(--fill);font-size:13px;color:var(--soft)}
+.lamp b{display:block;font-size:21px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.lamp.on{background:var(--tag);color:#4a3b00}
+/* The remote: centre on top, left and right below, like the three ways out of the gate. */
+.pad{--round:min(42vw,190px,30vh);display:grid;grid-template-columns:var(--round) var(--round);grid-template-areas:"centre centre" "left right";justify-content:center;align-content:center;column-gap:min(8vw,60px);row-gap:20px;min-height:calc(100vh - 240px);min-height:calc(100dvh - 240px)}
+.way{width:var(--round);height:var(--round);border-radius:50%;color:#fff;font-size:26px;font-weight:800;border:6px solid #fff;box-shadow:0 10px 0 rgba(14,31,43,.22),0 18px 30px -12px rgba(14,31,43,.5);touch-action:manipulation;justify-self:center}
+.way.left{grid-area:left;background:var(--left)} .way.centre{grid-area:centre;background:#506573} .way.right{grid-area:right;background:var(--right)}
+.way:active{transform:translateY(7px);box-shadow:0 3px 0 rgba(14,31,43,.22)}
+.way[aria-pressed=true]{border-color:var(--tag);box-shadow:0 0 0 7px var(--tag),0 18px 30px -12px rgba(14,31,43,.5)}
+.back{display:block;width:max-content;margin:0 auto;padding:14px 26px;text-decoration:none;background:#fff;box-shadow:0 4px 14px -6px rgba(14,31,43,.35)}
+/* gate.local/remote: only the three buttons */
+body.only-remote nav{display:none}
+body.only-remote{padding-bottom:0}
+body.only-remote .pad{min-height:calc(100dvh - 200px)}
+.relay{display:inline-block;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;background:var(--fill);color:var(--soft)}
+.relay.on{background:var(--go);color:#fff}
+.setting{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;margin:0;border-bottom:1px solid var(--fill);font-weight:600}
+.setting input[type=number]{width:92px;flex:none;text-align:right}
+.setting input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--night)}
+.setting select{width:120px;flex:none}
+
+nav{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;max-width:520px;margin:0 auto;background:var(--night);border-radius:20px;display:flex;padding:6px;z-index:6;box-shadow:0 12px 30px -10px rgba(14,31,43,.55)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;font-size:11px;font-weight:700;color:#9db0bd;border-radius:15px}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{background:#fff;color:var(--night)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:94px;background:var(--night);color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:9;width:max-content;max-width:90vw;font-weight:600;box-shadow:0 10px 25px -8px rgba(0,0,0,.4)}
+#toast.bad{background:var(--bad)} #toast.show{display:block}
+.list{padding:12px 0;border-bottom:1px solid var(--fill);margin-bottom:10px}
+.list .row{margin-top:8px}
+.list details{margin-top:10px}
+.list details .chips{max-height:40vh;overflow:auto}
+.upload{display:inline-block;margin:10px 0 0;cursor:pointer}
+.upload input{position:absolute;opacity:0;width:1px;height:1px}
+.upload:focus-within{outline:3px solid var(--tag);outline-offset:2px}
+#cf{width:min(96vw,960px);max-width:96vw;max-height:94dvh;padding:16px}
+.sheet{overflow:auto;max-height:56dvh;border:2px solid var(--fill);border-radius:12px}
+#cf-table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap}
+#cf-table th{position:sticky;top:0;background:#fff;text-align:left;vertical-align:top;padding:8px;border-bottom:2px solid var(--fill);z-index:1}
+#cf-table th input,#cf-table th select{display:block;margin-top:6px;width:100%;min-width:96px;padding:6px 8px;font-size:14px}
+.range{display:flex;gap:4px}
+#cf-table th .range input{min-width:82px}
+#cf-table td{padding:8px;border-bottom:1px solid var(--fill);cursor:pointer}
+#cf-table tr.missing td{color:#9aa8b2;cursor:default}
+#r-table th{vertical-align:top;white-space:nowrap}
+#r-table th input:not(.tick),#r-table th select{display:block;margin-top:6px;width:100%;min-width:90px;padding:6px 8px;font-size:14px;font-weight:600}
+.chip .move{padding:0;background:none}
+.add-cows input{flex:1;width:auto;min-width:0}
+dialog{margin:auto;border:0;border-radius:20px;padding:20px;width:min(92vw,400px);max-height:85dvh;color:var(--night);box-shadow:0 20px 50px -15px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(14,31,43,.55)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 18px}
+/* /app: the remote drafting app. Same drafting screens, with a shed selector and no gate controls. */
+.sheds{display:flex;gap:4px;background:#213441;border-radius:14px;padding:4px;margin:12px auto 0;max-width:520px}
+.sheds button{flex:1;padding:9px;border-radius:11px;color:#b9c8d2;font-weight:700}
+.sheds button[aria-pressed=true]{background:#fff;color:var(--night)}
+body:not(.app) .app-only{display:none!important}
+body.app [data-view=remote],body.app [data-view=setup],body.app #banner{display:none!important}
+#sim{margin:0 0 14px}
+/* The app away from the shed: sign-in, and what a worker does not get (they can only add drafts). */
+#signin{position:fixed;inset:0;background:var(--night);z-index:8;display:grid;place-content:center;padding:16px}
+#signin[hidden]{display:none}
+#signin .panel{width:min(92vw,360px);overflow-wrap:anywhere}
+#signout{display:block;margin:20px auto 0}
+#signout[hidden]{display:none}
+body.worker :is(#sim,[data-delete],[data-toggle],[data-take],[data-unquick],#reason-list button,#reason-add,#reason-new,#dm-power,[data-new],#r-group,#herds details,#groups details),
+body.worker :is(#herds,#groups) [data-do]:not([data-do=draft]){display:none!important}
+body.worker #dm-list .seg{pointer-events:none;opacity:.55}
+</style>
+</head>
+<body>
+<header><div class="top"><b id="title">Drafting gate</b><div id="status" class="down"><i></i><span>Connecting</span></div></div><div class="sheds app-only" id="sheds"></div></header>
+<div id="banner" hidden><span>Remote control is on. Cows are not drafted automatically.</span><button id="banner-off">Go automatic</button></div>
+<div id="old-lists" role="alert" hidden><span></span><div class="row" style="flex:none;gap:6px"><button id="old-quiet">Silence</button><button id="old-open">See lists</button></div></div>
+<main>
+
+<section class="view on" id="v-gate">
+  <button class="btn wide app-only" id="sim">Start simulation</button>
+  <div class="counts" aria-label="Cows this milking">
+    <button type="button" class="count" data-count="total"><b id="n-total">0</b>Cows this milking</button>
+    <button type="button" class="count left" data-count="left"><b id="n-left">0</b>Left</button>
+    <button type="button" class="count centre" data-count="centre"><b id="n-centre">0</b>Centre</button>
+    <button type="button" class="count right" data-count="right"><b id="n-right">0</b>Right</button>
+  </div>
+  <div class="cols">
+    <div class="panel">
+      <h2>Quick draft</h2>
+      <input id="quick-num" inputmode="numeric" autocomplete="off" placeholder="Cow" aria-label="Cow number">
+      <div id="quick-found"></div>
+      <div class="sides">
+        <button class="go left" data-quick="left" disabled>‹ Left</button>
+        <button class="go right" data-quick="right" disabled>Right ›</button>
+      </div>
+      <div class="chips" id="quick-list"></div>
+    </div>
+    <div class="panel">
+      <div class="yard" id="map-home"></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>What happened</h2><div id="events"></div></div>
+  <div class="panel" style="margin-top:14px">
+    <h2>Last cows</h2>
+    <div id="last"></div>
+  </div>
+</section>
+
+<section class="view" id="v-drafts">
+  <div class="cols">
+    <div class="panel">
+      <h2>New draft</h2>
+      <label for="d-cows">Cow numbers</label>
+      <textarea id="d-cows" placeholder="197 205 310"></textarea>
+      <label class="drop" id="drop">Drop a CSV file here, or tap to choose one
+        <input type="file" id="file" accept=".csv,.txt,text/csv">
+      </label>
+      <div id="group-pick"></div>
+      <div id="d-found" class="note"></div>
+      <div id="d-sides"></div>
+      <label>When</label>
+      <div class="seg" id="d-when">
+        <label><input type="radio" name="when" value="milking" checked><span>This milking</span></label>
+        <label><input type="radio" name="when" value="next"><span>Next time</span></label>
+        <label><input type="radio" name="when" value="day"><span>A day</span></label>
+        <label><input type="radio" name="when" value="ongoing"><span>Every day</span></label>
+      </div>
+      <div id="d-day" class="row" hidden style="margin-top:10px">
+        <input type="date" id="d-date" style="width:auto" aria-label="Day">
+        <div class="seg">
+          <label><input type="radio" name="session" value="AM"><span>AM</span></label>
+          <label><input type="radio" name="session" value="PM"><span>PM</span></label>
+          <label><input type="radio" name="session" value="both" checked><span>Both</span></label>
+        </div>
+      </div>
+      <label for="d-reason">Reason</label>
+      <select id="d-reason"></select>
+      <label for="d-name">Name (you can leave this empty)</label>
+      <input id="d-name" maxlength="60">
+      <button class="btn wide" id="d-save">Save draft</button>
+    </div>
+    <div class="stack">
+      <div class="panel"><h2>Datamars Integration</h2><p class="note" id="dm-status" style="margin:-8px 0 4px"></p><div id="dm-on"></div><button type="button" class="btn wide" id="dm-fold" aria-expanded="false" aria-controls="dm-list" hidden></button><div id="dm-list" style="max-height:55vh;overflow-y:auto" hidden></div><button type="button" class="btn plain wide" id="dm-power" style="margin-top:10px" hidden></button></div>
+      <div class="panel"><h2>Drafts</h2><div id="draft-list"></div></div>
+      <div class="panel">
+        <h2>Reasons</h2>
+        <p class="note">The top one is the most important. It wins when a cow is in two drafts.</p>
+        <div id="reason-list"></div>
+        <div class="row" style="margin-top:10px">
+          <input id="reason-new" placeholder="New reason" style="flex:1;width:auto" maxlength="40">
+          <button class="btn" id="reason-add">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-report">
+  <div class="panel">
+    <div class="r-head">
+      <h2 id="r-title">Cows through the gate</h2>
+      <button type="button" class="btn plain small" id="r-reset">Reset report</button>
+    </div>
+    <div class="seg" role="group" aria-label="Which report">
+      <label><input type="radio" name="r-kind" value="all" checked><span>All cows</span></label>
+      <label><input type="radio" name="r-kind" value="drafted"><span>Drafted</span></label>
+    </div>
+    <div class="row">
+      <div><label for="r-from">From</label><input type="datetime-local" id="r-from"></div>
+      <div><label for="r-to">To</label><input type="datetime-local" id="r-to"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="r-show">Show</button>
+      <button class="btn plain" id="r-draft">Draft selected</button>
+      <button class="btn plain" id="r-group">Add to group or herd</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn plain" id="r-csv">Download CSV</button>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="btn small" id="r-toggle">Select all</button>
+      <button class="btn plain small" id="r-clear" hidden>Clear filters</button>
+      <div id="r-count" class="note" style="margin:0"></div>
+    </div>
+    <div class="scroll" id="r-table"></div>
+  </div>
+  <div class="cols" style="margin-top:14px">
+    <div class="panel">
+      <h2>Moves between sheds</h2>
+      <p class="note" style="margin:-8px 0 8px">A gate read the cow in the other shed. Uses From and To above.</p>
+      <div id="moves"></div>
+      <button class="btn plain small" id="moves-csv" style="margin-top:10px">Download CSV</button>
+    </div>
+    <div class="panel"><h2>Cows in each shed</h2><div class="legend" data-legend></div><div id="shed-cows"></div></div>
+  </div>
+  <div class="cols" style="margin-top:14px">
+    <div class="panel"><h2>Herds</h2><p class="note">A cow can be in one herd only.</p><div id="herds"></div>
+      <button class="btn plain small" data-new="herd">+ New herd</button></div>
+    <div class="panel"><h2>Groups</h2><p class="note">A cow can be in many groups.</p><div id="groups"></div>
+      <button class="btn plain small" data-new="group">+ New group</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-remote">
+  <div class="pad">
+    <button class="way left" data-way="left" aria-pressed="false">Left</button>
+    <button class="way centre" data-way="centre" aria-pressed="false">Centre</button>
+    <button class="way right" data-way="right" aria-pressed="false">Right</button>
+  </div>
+  <a class="btn plain back" href="/">‹ Back to gate site</a>
+</section>
+
+<section class="view" id="v-live">
+  <button class="btn plain small" data-open="setup" style="margin-bottom:12px">‹ Setup</button>
+  <div class="cols">
+    <div class="panel">
+      <h2>Sensors now</h2>
+      <div class="lamps" id="lamps"></div>
+    </div>
+    <div class="panel">
+      <h2>Valves now</h2>
+      <div class="row" id="relays"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-setup">
+  <button class="btn wide" data-open="live" style="margin:0 0 14px">Live data: sensors and valves ›</button>
+  <div class="cols">
+    <div class="panel"><h2 id="settings-title">Settings</h2><form id="settings"></form></div>
+    <div class="panel">
+      <h2>Test cow</h2>
+      <p class="note">This is a practice gate. Send a pretend cow and watch it on the Gate tab.</p>
+      <label for="t-num">Cow number</label>
+      <input id="t-num" inputmode="numeric">
+      <label for="t-style">She</label>
+      <select id="t-style">
+        <option value="walk">walks through</option>
+        <option value="stand">stands still at the exit</option>
+        <option value="reverse">is not read, walks back, then is read</option>
+        <option value="noread">has no tag read</option>
+      </select>
+      <button class="btn wide" id="t-send">Send test cow</button>
+    </div>
+    <form class="panel" id="dm-alert">
+      <h2>Datamars alert</h2>
+      <p class="note" style="margin:-8px 0 0">Shows a red warning when a list that is drafting gets old.</p>
+      <label for="dm-minutes">Warn when the lists are older than (minutes, 0 = never)</label>
+      <input id="dm-minutes" type="number" inputmode="numeric" min="0" max="10080" required>
+      <button class="btn wide">Save</button>
+      <button type="button" class="btn plain wide" id="dm-test-sound" style="margin-top:10px">Test the sound</button>
+    </form>
+    <form class="panel" id="system">
+      <h2>System</h2>
+      <label for="sys-every">Update the Google Sheet every</label>
+      <select id="sys-every"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>
+      <label for="sys-restart">Restart the system every day at (empty = never)</label>
+      <input id="sys-restart" type="time">
+      <button class="btn wide">Save</button>
+    </form>
+    <form class="panel" id="dm-link">
+      <h2>Datamars link</h2>
+      <p class="note" id="dm-linked"></p>
+      <p class="note" id="sheet-copy"></p>
+      <label for="dm-url">Web address of the sheet script</label>
+      <input id="dm-url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+      <label for="dm-key">Key</label>
+      <input id="dm-key" type="password" autocomplete="off">
+      <button class="btn wide">Save link</button>
+    </form>
+    <form class="panel" id="cloud-link">
+      <h2>Phone app</h2>
+      <p class="note" id="cloud-status"></p>
+      <label for="cloud-email">Gate email</label>
+      <input id="cloud-email" type="email" autocomplete="off" placeholder="gate@drafting-gate.com">
+      <label for="cloud-password">Gate password</label>
+      <input id="cloud-password" type="password" autocomplete="new-password">
+      <button class="btn wide">Connect</button>
+    </form>
+  </div>
+</section>
+<button type="button" class="btn plain small" id="signout" hidden>Sign out</button>
+</main>
+
+<nav>
+  <button data-view="gate" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M19 21V4M5 9l9 6M19 9l-3 2"/></svg>Gate</button>
+  <button data-view="drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Drafts</button>
+  <button data-view="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>Report</button>
+  <button data-view="remote"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M12 7h.01M10 12h4M10 16h4"/></svg>Remote</button>
+  <button data-view="setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Setup</button>
+</nav>
+<dialog id="to-list" aria-labelledby="to-title">
+  <h2 id="to-title">Add cows</h2>
+  <h3 id="to-herd-title">Move to a herd</h3>
+  <div class="pick" id="to-herds"></div>
+  <h3 id="to-group-title">Add to a group</h3>
+  <div class="pick" id="to-groups"></div>
+  <button class="btn wide" id="to-cancel">Cancel</button>
+</dialog>
+<dialog id="csv-ask" aria-labelledby="csv-title">
+  <h2 id="csv-title">Download which cows?</h2>
+  <div class="pick" style="margin-top:14px">
+    <button class="btn plain" id="r-csv-all">All cows</button>
+    <button class="btn plain" id="r-csv-picked">Selected cows</button>
+  </div>
+  <button class="btn wide" id="csv-cancel">Cancel</button>
+</dialog>
+<dialog id="ask" aria-labelledby="ask-title">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <input id="ask-input" maxlength="40" autocomplete="off" aria-labelledby="ask-title" style="margin-top:12px">
+    <div class="pick" style="margin:16px 0 0">
+      <button class="btn" id="ask-ok" value="ok">OK</button>
+      <button class="btn plain" id="ask-no" value="">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="cf" aria-labelledby="cf-title">
+  <h2 id="cf-title">Add from the file</h2>
+  <div class="row" style="margin:12px 0 10px">
+    <button class="btn plain small" id="cf-toggle">Deselect all</button>
+    <button class="btn plain small" id="cf-clear">Clear filters</button>
+    <span class="note" id="cf-shown" style="margin:0 0 0 auto"></span>
+  </div>
+  <div class="sheet"><table id="cf-table"></table></div>
+  <p class="note" id="cf-note" style="margin:8px 0 0"></p>
+  <div class="pick" style="margin:12px 0 0">
+    <button class="btn" id="cf-ok">Add cows</button>
+    <button class="btn plain" id="cf-cancel">Cancel</button>
+  </div>
+</dialog>
+<div id="signin" hidden><div class="panel"><h2>Remote drafting</h2><p id="signin-text"></p><button type="button" class="btn wide" id="signin-button"></button></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const pick = name => document.querySelector(`input[name="${name}"]:checked`)?.value;
+const shedOf = t => data?.cow_sheds?.[t];
+const shedName = id => data.sheds[id] || 'No shed';
+// The colour of the ear tag is the cow's shed. White = no shed.
+const earTag = t => !t ? '<span class="tag unknown">?</span>'
+  : `<span class="tag${shedOf(t) ? ' s' + shedOf(t) : ''}" title="${shedOf(t) ? 'Shed ' + esc(shedName(shedOf(t))) : 'No shed'}">${esc(t)}</span>`;
+
+let herd = [], byTag = {}, byEid = {}, data = null, live = null;
+let csv = null;          // rows from a dropped file: [{tag, info}]
+let report = [];
+let dmSeen;                // changes when the gate has new Datamars lists
+let movedSeen;             // changes when a cow changes shed
+let editsSeen;             // changes when someone (a phone, another screen) changes a draft
+let view = '';             // the shed on screen: this gate's own, or the one chosen in the app
+// Online (away from the shed) this page talks to Firebase. At the shed it talks to the gate.
+// Add ?cloud to the address to try the online way on this PC.
+const CLOUD = /\.(github\.io|web\.app|firebaseapp\.com)$/.test(location.hostname) || new URLSearchParams(location.search).has('cloud');
+const APP = CLOUD || location.pathname === '/app';
+if (APP) {
+  document.body.classList.add('app');
+  document.title = 'Remote drafting';
+  document.querySelector('[data-view=gate]').lastChild.textContent = 'Live';
+}
+const shedIds = () => Object.keys(data.sheds);
+const visible = () => [view];
+
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text;
+  t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.className = '', 3500);
+}
+
+// Our own question window. (Some browsers do not show the built-in prompt() and confirm().)
+// With a text it asks for a name and gives it back. Without, it is a yes / no question.
+function ask(title, okText, text) {
+  const box = $('ask'), input = $('ask-input'), typing = text !== undefined;
+  $('ask-title').textContent = title;
+  $('ask-ok').textContent = okText;
+  input.hidden = !typing;
+  input.value = typing ? text : '';
+  box.returnValue = '';
+  box.showModal();
+  (typing ? input : $('ask-no')).focus();
+  return new Promise(resolve => box.addEventListener('close', () =>
+    resolve(box.returnValue !== 'ok' ? null : typing ? input.value.trim() : true), {once: true}));
+}
+
+async function get(url) {
+  if (CLOUD) return cloudGet(url);
+  const r = await fetch(url, {signal: AbortSignal.timeout(5000)});
+  if (!r.ok) throw new Error('read failed');
+  return r.json();
+}
+
+async function send(what, body, done) {
+  if (CLOUD) return cloudSend(what, body, done);
+  let r, j;
+  try {
+    r = await fetch('/api/' + what, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                      body: JSON.stringify(body), signal: AbortSignal.timeout(8000)});
+    j = await r.json();
+  } catch (e) { toast('No connection to the gate. Nothing was changed.', true); return false; }
+  if (!r.ok) { toast(j.error, true); return false; }
+  data = j;
+  drawData();
+  if (done) toast(done);
+  return true;
+}
+
+/* ---------- the gate map ---------- */
+function mapSvg() {
+  const eye = (id, x1, x2, y) => `<g class="eye" data-eye="${id}"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><circle cx="${x1}" cy="${y}" r="6"/><circle cx="${x2}" cy="${y}" r="6"/></g>`;
+  const exit = (x, text, colour) => `<g class="exit"><rect x="${x - 40}" y="12" width="80" height="26" rx="13" fill="${colour}"/><text x="${x}" y="30" text-anchor="middle">${text}</text></g>`;
+  // Each gate is hinged at the far end. Its near end swings across the race and steers the cow out.
+  const arm = (side, x) => `<g class="arm" data-arm="${side}" style="transform-origin:${x}px 150px"><line x1="${x}" y1="150" x2="${x}" y2="246" stroke="var(--${side})"/><circle cx="${x}" cy="150" r="4"/></g>`;
+  return `<svg viewBox="0 0 360 400" role="img" aria-label="The gate seen from above">
+    <path class="floor" d="M130 400V250L30 170V0H330V170L230 250V400Z"/>
+    <path class="rail" d="M130 397V250L30 170V3M230 397V250L330 170V3M130 150V3M230 150V3"/>
+    ${exit(80, 'Left', 'var(--left)')}${exit(180, 'Centre', '#5f7686')}${exit(280, 'Right', 'var(--right)')}
+    ${eye('front', 130, 230, 318)}
+    ${eye('left', 30, 130, 108)}
+    ${eye('right', 230, 330, 108)}
+    ${eye('centre', 130, 230, 84)}
+    <g class="cow" style="display:none">
+      <ellipse cx="-17" cy="-30" rx="11" ry="6" fill="#1d1d1d" transform="rotate(-25 -17 -30)"/>
+      <ellipse cx="17" cy="-30" rx="11" ry="6" fill="#1d1d1d" transform="rotate(25 17 -30)"/>
+      <rect x="-25" y="-18" width="50" height="76" rx="23" fill="#fbfbf8"/>
+      <path d="M-25 0c14-6 22 6 18 17-4 9-13 7-18 12zM25 22c-13-3-22 9-14 19 5 7 10 5 14 2z" fill="#1d1d1d"/>
+      <path d="M0 58q3 14-5 20" stroke="#1d1d1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-32" rx="14" ry="19" fill="#1d1d1d"/>
+      <ellipse cx="0" cy="-45" rx="9" ry="6" fill="#e9b7ad"/>
+      <rect class="plate" x="-27" y="3" width="54" height="27" rx="8" fill="var(--tag)"/>
+      <text y="23" text-anchor="middle"></text>
+    </g>
+    ${arm('left', 130)}${arm('right', 230)}
+  </svg>`;
+}
+const boxes = {};          // one live map for each shed
+function makeBoxes() {
+  shedIds().forEach(id => {
+    const box = document.createElement('div');
+    box.className = 'shed-box';
+    box.innerHTML = `${mapSvg()}<div class="now"></div>`;
+    box.querySelector('svg').classList.add('map');
+    boxes[id] = box;
+    $('map-home').appendChild(box);
+  });
+}
+
+function drawMap(id) {
+  const map = boxes[id], shed = live.sheds[id];
+  map.querySelectorAll('[data-eye]').forEach(g => {
+    const n = g.dataset.eye;
+    g.classList.toggle('on', shed.sensors[n].on);
+    if (n === 'centre') g.style.display = data.settings[id].centre_sensor ? '' : 'none';
+  });
+  // Closed: the gate is the side wall of the race. Open: it swings in and leaves the way out to that side.
+  map.querySelector('[data-arm=left]').style.transform = `rotate(${shed.gates.left ? -64 : 0}deg)`;
+  map.querySelector('[data-arm=right]').style.transform = `rotate(${shed.gates.right ? 64 : 0}deg)`;
+  const cow = map.querySelector('.cow'), c = shed.cow, s = shed.sensors;
+  const at = s.left.on ? [80, 112] : s.right.on ? [280, 112] : s.centre.on ? [180, 90]
+           : s.front.on ? [180, 318] : c ? [180, 262] : null;
+  cow.style.display = at ? '' : 'none';
+  if (at) {
+    cow.style.transform = `translate(${at[0]}px,${at[1]}px)`;
+    cow.querySelector('text').textContent = c && c.tag ? c.tag : '?';
+    const own = c && c.tag ? shedOf(c.tag) : null;
+    cow.querySelector('.plate').setAttribute('fill', own === '1' ? 'var(--tag)' : own === '2' ? 'var(--shed2)' : '#dfe6ea');
+  }
+  let now = 'Waiting for a cow';
+  if (shed.manual) now = 'Remote control is on';
+  else if (c) {
+    const who = c.tag ? 'Cow ' + c.tag : 'Unknown cow';
+    now = !c.plan ? who + ' is at the gate'
+        : c.plan === 'centre' ? who + ' goes through the centre'
+        : `${who} goes ${c.plan}${c.why ? ' (' + c.why + ')' : ''}`;
+  }
+  map.querySelector('.now').textContent = now;
+}
+
+/* ---------- live ---------- */
+const SENSOR_NAMES = {front: 'Front', left: 'Left side', right: 'Right side', centre: 'Centre'};
+const RELAY_NAMES = {1: 'Left open', 2: 'Left close', 3: 'Right open', 4: 'Right close'};
+const WENT = {left: 'Left', right: 'Right', centre: 'Centre', unknown: 'Not sure'};
+const clock = t => new Date(t * 1000).toLocaleTimeString('en-NZ', {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
+
+function setHtml(el, html) { if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } }
+
+function drawLive() {
+  const manual = visible().filter(id => live.sheds[id].manual);
+  const st = $('status');
+  st.className = manual.length ? 'manual' : '';
+  st.querySelector('span').textContent = (manual.length ? 'Remote control' : 'Automatic') + ', ' + (live.sheds[view] || {}).session + ' milking';
+  $('banner').hidden = !manual.length;
+  $('banner').querySelector('span').textContent = 'Remote control is on. No automatic drafting.';
+  shedIds().forEach(id => { boxes[id].hidden = !visible().includes(id); drawMap(id); });
+
+  ['total', 'left', 'centre', 'right'].forEach(k =>
+    $('n-' + k).textContent = visible().reduce((sum, id) => sum + live.counts[id][k], 0));
+
+  const shed = live.sheds[view];
+  {
+    const shown = Object.entries(shed.sensors).filter(([n]) => n !== 'centre' || data.settings[view].centre_sensor);
+    setHtml($('lamps'), shown.map(([n, s]) =>
+      `<div class="lamp${s.on ? ' on' : ''}">${SENSOR_NAMES[n]}<b>${s.on ? s.for.toFixed(1) + ' s' : 'Clear'}</b></div>`).join(''));
+    setHtml($('relays'), Object.entries(shed.relays).map(([n, on]) =>
+      `<span class="relay${on ? ' on' : ''}">${n}. ${RELAY_NAMES[n]}</span>`).join(''));
+    const way = !shed.manual ? '' : shed.gates.left ? 'left' : shed.gates.right ? 'right' : 'centre';
+    document.querySelectorAll('[data-way]').forEach(b => b.setAttribute('aria-pressed', b.dataset.way === way));
+    setHtml($('events'), shed.events.length ? '<table>' + shed.events.map(e =>
+      `<tr><td>${clock(e.at)}</td><td${e.error ? ' class="side unknown"' : ''}>${esc(e.text)}</td></tr>`).join('') + '</table>'
+      : '<p class="empty">Nothing yet.</p>');
+    $('t-send').disabled = shed.testing;
+  }
+
+  const last = live.passes.filter(p => visible().includes(p.shed)).slice(0, 8);
+  setHtml($('last'), last.length ? '<table>' + last.map(p =>
+    `<tr><td>${clock(p.at)}</td><td>${earTag(p.tag)}</td><td class="side ${p.went}">${WENT[p.went]}</td><td>${esc(p.why)}</td></tr>`).join('') + '</table>'
+    : `<p class="empty">No cows yet. ${APP ? 'Tap Start simulation.' : 'Send a test cow from the Setup tab.'}</p>`);
+  $('sim').textContent = live.simulating ? 'Stop simulation' : 'Start simulation';
+
+  const old = (live.old_lists || {})[view];
+  $('old-lists').hidden = !old;
+  alarm(!!old);
+  if (old) {
+    const text = `Datamars lists are ${age(old.minutes)} old. Still drafting: ${old.names.join(', ')}.`;
+    const span = $('old-lists').querySelector('span');
+    if (span.textContent !== text) span.textContent = text;
+  }
+
+}
+
+async function poll() {
+  try {
+    live = await get('/api/live');
+    const moved = live.moved !== movedSeen, edited = live.edits !== editsSeen;
+    if (data && (live.datamars !== dmSeen || moved || edited)) {
+      data = await get('/api/data');
+      if (edited) drawData();
+      else {
+        drawDatamars();
+        if (moved) { drawQuickList(); drawShedInfo(); }
+      }
+    }
+    editsSeen = live.edits;
+    dmSeen = live.datamars;
+    movedSeen = live.moved;
+    if (!data) { data = await get('/api/data'); view = data.shed; $('title').textContent = APP ? 'Remote drafting' : data.sheds[view] + ' gate'; makeBoxes(); drawSheds(); drawData(); }
+    drawLive();
+    if (CLOUD && !gateOnline()) {
+      $('status').className = 'down';
+      $('status').querySelector('span').textContent = 'The gate is offline';
+    }
+  } catch (e) {
+    $('status').className = 'down';
+    $('status').querySelector('span').textContent = 'No connection to the gate';
+  }
+  setTimeout(poll, 350);
+}
+
+/* ---------- the remote app: shed selector and simulation ---------- */
+function drawSheds() {
+  $('sheds').innerHTML = shedIds().sort().map(id =>
+    `<button data-shed="${id}" aria-pressed="${id === view}">${esc(data.sheds[id])}</button>`).join('');
+}
+$('sheds').onclick = e => {
+  const b = e.target.closest('[data-shed]');
+  if (!b || b.dataset.shed === view) return;
+  view = b.dataset.shed;
+  drawSheds();
+  drawLive();
+  drawData();
+  quickCheck();
+  if ($('v-report').classList.contains('on')) $('r-show').click();
+};
+$('sim').onclick = () => live && send('simulate', {on: !live.simulating});
+
+/* ---------- quick draft ---------- */
+function quickCheck() {
+  const t = $('quick-num').value.trim(), ok = !!byTag[t], box = $('quick-found');
+  box.className = t && !ok ? 'bad' : '';
+  const other = ok && data && shedOf(t) && shedOf(t) !== view;     // she can still be drafted
+  if (other) box.innerHTML = `${earTag(t)} <strong>From the other shed</strong>`;
+  else box.textContent = !t ? 'Type the number, then tap a side' : ok ? 'Cow ' + t + ' is in the herd' : 'No cow ' + t + ' in the herd';
+  document.querySelectorAll('[data-quick]').forEach(b => b.disabled = !ok);
+}
+$('quick-num').addEventListener('input', quickCheck);
+document.querySelectorAll('[data-quick]').forEach(b => b.onclick = async () => {
+  const tag = $('quick-num').value.trim(), side = b.dataset.quick;
+  if (await send('quick', {shed: view, tag, side}, `Cow ${tag} will go ${side}`)) { $('quick-num').value = ''; quickCheck(); }
+});
+
+// A draft belongs to one shed: only the shed on screen is shown.
+const myDrafts = () => data.drafts.filter(d => d.shed === view);
+function drawQuickList() {
+  const items = myDrafts().filter(d => d.source === 'quick' && !d.over && d.enabled);
+  $('quick-list').innerHTML = items.flatMap(d => d.cows.map(c =>
+    `<span class="chip ${c.side}">${earTag(c.tag)}<span class="side ${c.side}">${cap(c.side)}</span>
+     <button aria-label="Remove cow ${esc(c.tag)}" data-unquick="${d.id}|${esc(c.tag)}">×</button></span>`)).join('');
+}
+$('quick-list').onclick = async e => {
+  const b = e.target.closest('[data-unquick]');
+  if (!b) return;
+  const [id, tag] = b.dataset.unquick.split('|');
+  if (await ask(`Remove cow ${tag} from the draft?`, 'Remove'))
+    await send('draft_remove', {id: Number(id), tag}, `Cow ${tag} removed`);
+};
+
+/* ---------- new draft ---------- */
+function typedCows() {
+  return [...new Set($('d-cows').value.split(/[\s,;]+/).filter(Boolean))];
+}
+function parseCsv(text) {
+  const rows = [];
+  text.split(/\r?\n/).forEach(line => {
+    const cells = line.split(/[,;\t]/).map(x => x.trim().replace(/^"|"$/g, ''));
+    if (!cells[0]) return;
+    const num = cells[0].replace(/\s/g, '');
+    const tag = byTag[num] ? num : byEid[num]?.tag;
+    rows.push({raw: cells[0], tag, info: cells[1] || ''});
+  });
+  // A first line with words in it is a heading.
+  if (rows.length && !rows[0].tag && !/\d/.test(rows[0].raw)) rows.shift();
+  return rows;
+}
+function chosen() {
+  if (csv) return csv.filter(r => r.tag);
+  return typedCows().filter(t => byTag[t]).map(t => ({tag: t, info: ''}));
+}
+const groupsInFile = () => csv ? [...new Set(csv.filter(r => r.tag).map(r => r.info))] : [];
+
+function sideSeg(name, value, withCentre, label) {
+  const opt = (v, text, cls) => `<label class="${cls}"><input type="radio" name="${name}" value="${v}"${v === value ? ' checked' : ''}><span>${text}</span></label>`;
+  return `<label>${label}</label><div class="seg">${opt('left', 'Left', 'l')}${withCentre ? opt('centre', 'Centre', '') : ''}${opt('right', 'Right', 'r')}</div>`;
+}
+
+function drawNewDraft() {
+  const cows = chosen(), groups = groupsInFile();
+  const missing = csv ? csv.filter(r => !r.tag).map(r => r.raw) : typedCows().filter(t => !byTag[t]);
+  $('d-found').innerHTML = (csv ? `From the file: ${cows.length} cows. <button class="btn small" id="csv-filter">Filter the file</button> <button class="btn plain small" id="csv-clear">Remove file</button>`
+      : cows.length ? `${cows.length} cows` : '')
+    + (missing.length ? `<br><span class="side unknown">Not in the herd, left out: ${esc(missing.slice(0, 12).join(', '))}${missing.length > 12 ? ' and more' : ''}</span>` : '');
+  $('d-cows').disabled = !!csv;
+  if ($('csv-filter')) $('csv-filter').onclick = () => openFile({name: 'draft'}, 'draft', draftText);
+  if ($('csv-clear')) $('csv-clear').onclick = () => { csv = null; $('file').value = ''; drawNewDraft(); };
+
+  const byInfo = groups.some(g => g);
+  const key = byInfo ? 'info:' + groups.join('|') : 'one';
+  if ($('d-sides').dataset.key !== key) {
+    $('d-sides').dataset.key = key;
+    $('d-sides').innerHTML = byInfo
+      ? groups.map((g, i) => sideSeg('g' + i, 'centre', true, `${esc(g || '(empty)')} (${csv.filter(r => r.tag && r.info === g).length} cows)`)).join('')
+      : sideSeg('all', '', false, 'Side');
+  }
+}
+$('d-cows').addEventListener('input', drawNewDraft);
+let draftText = '';        // the file on the Drafts tab, so it can be filtered again
+
+// The second column is used to choose sides. Not when it is a measurement with many values.
+function draftRows(text) {
+  const rows = parseCsv(text);
+  const values = new Set(rows.map(r => r.info).filter(Boolean));
+  if (values.size > 6 && [...values].every(v => toNumber(v) !== null)) rows.forEach(r => r.info = '');
+  return rows;
+}
+
+// Back from the filter table: keep only these cows, then one side is chosen for them
+// (or one for each value of the second column, if it has words in it).
+function useFiltered(found) {
+  const info = new Map(parseCsv(draftText).map(r => [r.tag, r.info]));
+  const words = found.some(t => info.get(t) && toNumber(info.get(t)) === null);
+  csv = found.map(tag => ({raw: tag, tag, info: words ? info.get(tag) || '' : ''}));
+  $('d-sides').dataset.key = '';
+  drawNewDraft();
+  toast(`${cowCount(found.length)} chosen. Now choose the side and save.`);
+}
+
+async function readFile(f) {
+  if (!f) return;
+  if (f.size > 500000) return toast('That file is too big', true);
+  draftText = await f.text();
+  csv = draftRows(draftText);
+  $('d-sides').dataset.key = '';
+  drawNewDraft();
+}
+$('file').onchange = e => readFile(e.target.files[0]);
+const drop = $('drop');
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); };
+$('d-when').onchange = () => $('d-day').hidden = pick('when') !== 'day';
+
+$('d-save').onclick = async () => {
+  const groups = groupsInFile(), byInfo = groups.some(g => g);
+  const cows = chosen().map(c => ({tag: c.tag, info: c.info,
+      side: byInfo ? pick('g' + groups.indexOf(c.info)) : pick('all')}))
+    .filter(c => !byInfo || c.side !== 'centre');
+  if (!cows.length) return toast(byInfo ? 'Choose Left or Right for at least one group' : 'Add some cow numbers first', true);
+  if (!cows[0].side) return toast('Choose Left or Right', true);
+  const ok = await send('draft', {shed: view, cows, reason: $('d-reason').value, name: $('d-name').value,
+      when: {type: pick('when'), date: $('d-date').value, session: pick('session')}},
+    `Draft saved: ${cows.length} cows`);
+  if (ok) { csv = null; $('file').value = ''; $('d-cows').value = ''; $('d-name').value = ''; $('d-sides').dataset.key = ''; drawNewDraft(); }
+};
+
+/* ---------- drafts, reasons, groups, settings ---------- */
+function whenText(w) {
+  return w.type === 'ongoing' ? 'Every day' : w.type === 'next' ? 'Next time'
+       : `${w.date.split('-').reverse().join('/')}, ${w.session === 'both' ? 'AM and PM' : w.session}`;
+}
+function drawData() {
+  drawQuickList();
+  const open = new Set([...document.querySelectorAll('#draft-list details[open]')].map(d => d.dataset.id));
+  $('draft-list').innerHTML = myDrafts().length ? myDrafts().reverse().map(d => {
+    const cows = d.cows;
+    const l = cows.filter(c => c.side === 'left').length, r = cows.length - l;
+    return `<div class="draft${!d.enabled || d.over ? ' off' : ''}">
+      <div><strong>${esc(d.name)}</strong><br>
+        ${esc(d.reason)}, ${whenText(d.when)}${d.over ? ' (finished)' : !d.enabled ? ' (paused)' : ''}<br>
+        ${l ? `<span class="side left">${l} left</span> ` : ''}${r ? `<span class="side right">${r} right</span>` : ''}
+        <details data-id="${d.id}"${open.has(String(d.id)) ? ' open' : ''}><summary>Show cows</summary>
+        <div class="chips">${cows.map(c => `<span class="chip ${c.side}">${earTag(c.tag)}<button type="button" aria-label="Remove cow ${esc(c.tag)} from this draft" data-take="${d.id}|${esc(c.tag)}">×</button></span>`).join('')}</div></details></div>
+      <div class="row">
+        ${d.over ? '' : `<button class="btn plain small" data-toggle="${d.id}">${d.enabled ? 'Pause' : 'Start'}</button>`}
+        <button class="btn plain small" data-delete="${d.id}">Delete</button></div></div>`;
+  }).join('') : '<p class="empty">No drafts. All cows go through the centre.</p>';
+
+  const system = data.system || {sheet_minutes: 5, restart_at: ''};
+  if (!$('system').contains(document.activeElement)) {
+    $('sys-every').value = system.sheet_minutes;
+    $('sys-restart').value = system.restart_at;
+  }
+
+  const was = $('d-reason').value;
+  $('d-reason').innerHTML = data.reasons.filter(r => r !== 'Quick draft').map(r => `<option>${esc(r)}</option>`).join('');
+  if (data.reasons.includes(was)) $('d-reason').value = was;
+  $('reason-list').innerHTML = data.reasons.map((r, i) => `<div class="order"><span>${i + 1}. ${esc(r)}</span>
+    <button class="btn plain small" data-move="${i}|-1" aria-label="Move ${esc(r)} up"${i ? '' : ' disabled'}>↑</button>
+    <button class="btn plain small" data-move="${i}|1" aria-label="Move ${esc(r)} down"${i < data.reasons.length - 1 ? '' : ' disabled'}>↓</button>
+    ${r === 'Quick draft' ? '' : `<button class="btn plain small" data-drop="${i}" aria-label="Delete ${esc(r)}">×</button>`}</div>`).join('');
+
+  drawShedInfo();
+  drawDatamars();
+  drawLists('herd');
+  drawLists('group');
+  if ($('settings').dataset.shed !== view) drawSettings();
+}
+
+/* ---------- sheds: colours, who belongs where, and moves ---------- */
+function shownMoves() {
+  const from = $('r-from').value ? new Date($('r-from').value) / 1000 : 0;
+  const to = $('r-to').value ? new Date($('r-to').value) / 1000 + 59 : Infinity;
+  return (data.moves || []).filter(m => m.at >= from && m.at <= to);
+}
+const day = t => new Date(t * 1000).toLocaleDateString('en-NZ');
+function drawShedInfo() {
+  const ids = shedIds().sort();
+  const legendHtml = ids.map(id => `<span><span class="tag s${id}"></span>${esc(shedName(id))}</span>`).join('')
+    + '<span><span class="tag"></span>No shed</span>';
+  document.querySelectorAll('[data-legend]').forEach(el => setHtml(el, legendHtml));
+
+  const moves = shownMoves();
+  setHtml($('moves'), moves.length ? '<div class="scroll" style="max-height:50vh;overflow:auto"><table><tr><th>When</th><th>Cow</th><th>From</th><th>To</th></tr>'
+    + moves.slice(0, 500).map(m => `<tr><td>${day(m.at)} ${clock(m.at)}</td><td>${earTag(m.tag)}</td><td>${esc(shedName(m.from))}</td><td><strong>${esc(shedName(m.to))}</strong></td></tr>`).join('')
+    + '</table></div>' : '<p class="empty">No cow has moved.</p>');
+  $('moves-csv').disabled = !moves.length;
+
+  const open = new Set([...document.querySelectorAll('#shed-cows details[open]')].map(d => d.dataset.id));
+  const by = id => Object.keys(data.cow_sheds || {}).filter(t => data.cow_sheds[t] === id)
+    .sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  const el = $('shed-cows');
+  el.dataset.h = '';
+  setHtml(el, ids.map(id => {
+    const tags = by(id);
+    return `<div class="list"><strong>${esc(shedName(id))}</strong> <span class="where">${cowCount(tags.length)}</span>
+      <details data-id="${id}"${open.has(id) ? ' open' : ''}><summary>Show cows</summary><div class="chips" style="max-height:40vh;overflow:auto">${tags.map(t => `<span class="chip">${earTag(t)}</span>`).join('')}</div></details></div>`;
+  }).join(''));
+}
+$('r-show').addEventListener('click', () => data && drawShedInfo());
+$('moves-csv').onclick = () => {
+  const rows = [['Date', 'Time', 'Cow', 'EID', 'From', 'To'], ...shownMoves().map(m =>
+    // The space in the EID stops a spreadsheet rounding the long number.
+    [day(m.at), clock(m.at), m.tag, m.eid.slice(0, 3) + ' ' + m.eid.slice(3), shedName(m.from), shedName(m.to)])];
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], {type: 'text/csv'}));
+  link.download = `moves-between-sheds-${local(new Date()).slice(0, 10)}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+/* ---------- Datamars lists: choose side and milking ---------- */
+function drawDatamars() {
+  const dm = data.datamars;
+  if (!dm) return;           // a gate server that was started before this was added
+  const lists = dmLists();
+  $('dm-linked').textContent = dm.linked ? 'The link is saved. Paste again only to change it.' : 'Not linked yet.';
+  const copy = data.sheet_copy || {};
+  $('sheet-copy').textContent = !dm.linked ? '' : copy.error ? 'The cows are not being saved to the Google Sheet yet. The gate keeps them and tries again.'
+    : copy.at ? `Cows saved to the Google Sheet at ${copy.at.slice(11)}.` : '';
+  const age = dm.updated ? (Date.now() - new Date(dm.updated.replace(' ', 'T'))) / 60000 : 0;
+  const when = dm.updated ? `Updated ${dm.updated.slice(11)} on ${dm.updated.slice(0, 10).split('-').reverse().join('/')}.` : '';
+  const problem = dm.error ? 'No new lists from the sheet.' : dm.alert_after && age > dm.alert_after ? 'These lists are old.' : '';
+  if (document.activeElement !== $('dm-minutes')) $('dm-minutes').value = dm.alert_after ?? 30;
+  $('dm-status').innerHTML = !lists.length
+    ? (dm.error ? `<span class="side unknown">${esc(dm.error)}</span>`
+       : dm.linked ? 'Waiting for the lists.' : 'Not linked yet. See Setup on the gate.')
+    : (problem ? `<span class="side unknown">${problem}</span> ` : '') + when + ` These choices are for shed ${esc(shedName(view))} only.`;
+  if (dm.on === false) $('dm-status').innerHTML = '<span class="side unknown">Stopped.</span> No Datamars list is drafting cows.';
+  if (dm.pending) $('dm-status').innerHTML += dm.error
+    ? ` <span class="side unknown">The sheet was not told: ${esc(dm.error)}. Trying again.</span>`
+    : ` Telling the sheet to ${dm.on ? 'start' : 'stop'}.`;
+  $('dm-power').hidden = !dm.linked;
+  $('dm-power').textContent = dm.on === false ? 'Start integration' : 'Stop integration';
+
+  drawFold();
+  drawCloud();
+
+  const open = new Set([...document.querySelectorAll('#dm-list details[open]')].map(d => d.dataset.id));
+  const opt = (x, field, value, text, cls = '') =>
+    `<label class="${cls}"><input type="radio" name="dm-${field}-${esc(x.id)}" data-dm="${esc(x.id)}" data-field="${field}" value="${value}"${x[field] === value ? ' checked' : ''}><span>${text}</span></label>`;
+  setHtml($('dm-list'), lists.map(x => `<div class="list">
+    ${peek(x, `<strong>${esc(x.name)}</strong> <span class="where">${esc(x.type)}, ${cowCount(x.tags.length)}</span>`)}
+    <div class="row">
+      <div class="seg" role="group" aria-label="Side for ${esc(x.name)}">${opt(x, 'side', 'off', 'Off')}${opt(x, 'side', 'left', 'Left', 'l')}${opt(x, 'side', 'right', 'Right', 'r')}</div>
+      ${x.side === 'off' ? '' : `<div class="seg" role="group" aria-label="Milking for ${esc(x.name)}">${opt(x, 'session', 'AM', 'AM')}${opt(x, 'session', 'PM', 'PM')}${opt(x, 'session', 'both', 'Both')}</div>`}
+    </div>
+    ${x.tags.length ? `<details data-id="${esc(x.id)}"${open.has(x.id) ? ' open' : ''}><summary>Show cows</summary><div class="chips">${x.tags.map(t => `<span class="chip ${x.side}">${earTag(t)}</span>`).join('')}</div></details>` : ''}
+    ${x.missing ? `<div class="note">${x.missing} not in the gate's herd list</div>` : ''}
+  </div>`).join(''));
+}
+/* Pointing at (or tapping) a list that is drafting shows its cow numbers. */
+const peek = (x, line) => x.side === 'off' || !x.tags.length ? `<div>${line}</div>`
+  : `<div class="peek" tabindex="0">${line}<div class="chips peek-cows">${x.tags.map(t => `<span class="chip ${x.side}">${earTag(t)}</span>`).join('')}</div></div>`;
+/* The lists, with what the shed on screen has chosen for each one. */
+const dmLists = () => data.datamars.lists[view] || [];
+/* The lists are folded away. The ones that are drafting stay in sight. */
+let dmOpen = false;
+function drawFold() {
+  const lists = data.datamars.on === false ? [] : dmLists();      // stopped: lists put away
+  $('dm-fold').hidden = !lists.length;
+  $('dm-list').hidden = !dmOpen || !lists.length;
+  $('dm-fold').textContent = dmOpen ? 'Hide lists' : `Show lists (${lists.length})`;
+  $('dm-fold').setAttribute('aria-expanded', dmOpen);
+  const on = lists.filter(x => x.side !== 'off');
+  setHtml($('dm-on'), dmOpen || !lists.length ? '' : on.length
+    ? on.map(x => `<div style="margin:6px 0">${peek(x, `<strong>${esc(x.name)}</strong> <span class="side ${x.side}">${x.side === 'left' ? 'Left' : 'Right'}</span> <span class="where">${x.session === 'both' ? 'AM and PM' : x.session}, ${cowCount(x.tags.length)}</span>`)}</div>`).join('')
+    : '<p class="note">All lists are off.</p>');
+}
+$('dm-fold').onclick = () => { dmOpen = !dmOpen; drawFold(); };
+
+$('dm-list').onchange = e => {
+  const f = e.target;
+  if (!f.dataset.dm) return;
+  const x = dmLists().find(x => x.id === f.dataset.dm);
+  const choice = {shed: view, id: x.id, side: x.side, session: x.session, [f.dataset.field]: f.value};
+  const text = choice.side === 'off' ? `${x.name}: off`
+    : `${x.name}: ${choice.side}, ${choice.session === 'both' ? 'AM and PM' : choice.session + ' milking'}`;
+  $('dm-list').dataset.h = '';           // draw again even if the change is refused
+  send('datamars', choice, text);
+};
+$('dm-power').onclick = async () => {
+  const start = data.datamars.on === false;
+  if (!start && !await ask('Stop the Datamars integration? Its lists will not draft cows.', 'Stop')) return;
+  await send('datamars_power', {on: start}, start ? 'Datamars integration started' : 'Datamars integration stopped');
+};
+$('dm-alert').onsubmit = async e => {
+  e.preventDefault();
+  const minutes = Number($('dm-minutes').value);
+  $('dm-minutes').blur();
+  await send('datamars_alert', {minutes}, minutes ? `Warning after ${minutes} minutes` : 'Warning is off');
+};
+$('old-open').onclick = () => document.querySelector('[data-view=drafts]').click();
+
+/* The alert sound. A browser only lets a page make sound after someone has tapped it. */
+let audio, quiet = false, lastBeep = 0;
+function unlockSound() {
+  audio ||= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+}
+const soundReady = () => audio?.state === 'running';
+addEventListener('pointerdown', e => { if (!e.target.closest('#old-quiet')) unlockSound(); });
+addEventListener('keydown', unlockSound);
+function beep() {
+  if (!soundReady()) return false;
+  [0, .3, .6].forEach(t => {
+    const tone = audio.createOscillator(), volume = audio.createGain(), at = audio.currentTime + t;
+    tone.type = 'square';
+    tone.frequency.value = 880;
+    volume.gain.setValueAtTime(.25, at);
+    volume.gain.setValueAtTime(0, at + .18);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + .2);
+  });
+  return true;
+}
+// Beeps every 30 seconds while the alert is showing, until someone taps Silence.
+function alarm(on) {
+  if (!on) { quiet = false; lastBeep = 0; return; }
+  const label = quiet ? 'Sound on' : soundReady() ? 'Silence' : 'Turn sound on';
+  if ($('old-quiet').textContent !== label) $('old-quiet').textContent = label;
+  if (!quiet && Date.now() - lastBeep > 30000 && beep()) lastBeep = Date.now();
+}
+$('old-quiet').onclick = () => {
+  if ($('old-quiet').textContent === 'Silence') quiet = true;
+  else { quiet = false; lastBeep = 0; unlockSound(); }
+};
+$('dm-test-sound').onclick = async () => {
+  unlockSound();
+  await audio.resume();
+  if (!beep()) toast('This browser does not let the page make sound', true);
+};
+
+function age(minutes) {
+  return minutes < 120 ? `${minutes} minutes` : minutes < 2880 ? `${Math.floor(minutes / 60)} hours` : `${Math.floor(minutes / 1440)} days`;
+}
+$('system').onsubmit = e => {
+  e.preventDefault();
+  document.activeElement.blur();
+  send('system', {sheet_minutes: Number($('sys-every').value), restart_at: $('sys-restart').value}, 'Saved');
+};
+$('dm-link').onsubmit = async e => {
+  e.preventDefault();
+  if (await send('datamars_link', {url: $('dm-url').value, key: $('dm-key').value}, 'Link saved'))
+    $('dm-url').value = $('dm-key').value = '';
+};
+
+/* The gate's sign-in for the phone app (Setup, on the gate). */
+function drawCloud() {
+  const c = data.cloud;
+  if (!c) return;
+  $('cloud-status').textContent = !c.linked ? 'Not connected yet.'
+    : c.error ? `Signed in as ${c.email}. Problem: ${c.error}. Trying again.`
+    : c.at ? `Connected as ${c.email}. The phone app can see this gate.`
+    : `Signed in as ${c.email}. Connecting.`;
+}
+$('cloud-link').onsubmit = async e => {
+  e.preventDefault();
+  if (await send('cloud_link', {email: $('cloud-email').value, password: $('cloud-password').value}, 'Signed in'))
+    $('cloud-email').value = $('cloud-password').value = '';
+};
+
+$('draft-list').onclick = async e => {
+  const t = e.target.closest('[data-toggle]'), x = e.target.closest('[data-delete]'), one = e.target.closest('[data-take]');
+  if (one) {
+    const [id, tag] = one.dataset.take.split('|'), d = data.drafts.find(d => d.id == id);
+    // The last cow takes the whole draft with it, so say so.
+    const last = d.cows.length === 1;
+    if (await ask(last ? `Cow ${tag} is the only cow. Delete the draft "${d.name}"?`
+                       : `Remove cow ${tag} from the draft "${d.name}"?`, last ? 'Delete' : 'Remove'))
+      send('draft_remove', {id: d.id, tag}, `Cow ${tag} removed`);
+  }
+  if (t) { const d = data.drafts.find(d => d.id == t.dataset.toggle); send('draft_toggle', {id: d.id, enabled: !d.enabled}); }
+  if (x) { const d = data.drafts.find(d => d.id == x.dataset.delete); if (await ask(`Delete the draft "${d.name}"?`, 'Delete')) send('draft_delete', {id: d.id}, 'Draft deleted'); }
+};
+$('reason-list').onclick = e => {
+  const m = e.target.closest('[data-move]'), x = e.target.closest('[data-drop]');
+  const list = [...data.reasons];
+  if (m) { const [i, step] = m.dataset.move.split('|').map(Number); [list[i], list[i + step]] = [list[i + step], list[i]]; send('reasons', {reasons: list}); }
+  if (x) { list.splice(Number(x.dataset.drop), 1); send('reasons', {reasons: list}); }
+};
+$('reason-add').onclick = async () => {
+  const v = $('reason-new').value.trim();
+  if (v && await send('reasons', {reasons: [...data.reasons, v]}, 'Reason added')) $('reason-new').value = '';
+};
+
+function useCows(tags) {
+  csv = null;
+  $('d-cows').value = tags.join(' ');
+  drawNewDraft();
+  show('drafts');
+}
+
+/* ---------- herds and groups ---------- */
+const cowCount = n => n === 1 ? '1 cow' : n + ' cows';
+
+function drawLists(kind) {
+  const box = $(kind + 's');
+  const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id));
+  box.innerHTML = data[kind + 's'].length ? data[kind + 's'].map(x => {
+    const key = `${kind}|${x.id}`;
+    return `<div class="list">
+      <strong>${esc(x.name)}</strong> <span class="note">${cowCount(x.tags.length)}</span>
+      <div class="row">
+        <button class="btn plain small" data-do="draft" data-key="${key}">Draft</button>
+        <button class="btn plain small" data-do="rename" data-key="${key}">Rename</button>
+        <button class="btn plain small" data-do="delete" data-key="${key}">Delete</button>
+      </div>
+      <details data-id="${x.id}"${open.has(String(x.id)) ? ' open' : ''}><summary>Add or remove cows</summary>
+        <div class="row add-cows">
+          <input inputmode="numeric" placeholder="Cow numbers" aria-label="Cow numbers to add to ${esc(x.name)}">
+          <button class="btn small" data-do="add" data-key="${key}">Add</button>
+        </div>
+        <label class="btn plain small upload">Add from a CSV file
+          <input type="file" accept=".csv,.txt,text/csv" data-key="${key}"></label>
+        ${kind === 'herd' && x.tags.length ? '<p class="note">Tap a cow to move her to another herd.</p>' : ''}
+        <div class="chips">${x.tags.map(t => `<span class="chip">${kind === 'herd' ? `<button class="move" data-do="move" data-key="${key}" data-tag="${esc(t)}" aria-label="Move cow ${esc(t)}">${earTag(t)}</button>` : earTag(t)}<button data-do="out" data-key="${key}" data-tag="${esc(t)}" aria-label="Take cow ${esc(t)} out">×</button></span>`).join('')}</div>
+      </details></div>`;
+  }).join('') : `<p class="empty">No ${kind}s yet.</p>`;
+}
+
+async function newList(kind, tags) {
+  const name = await ask(`Name for the new ${kind}`, 'Save', '');
+  if (name) send('list', {kind, name, add: tags}, tags.length ? `${cowCount(tags.length)} in ${name}` : `${cap(kind)} ${name} made`);
+}
+document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => newList(b.dataset.new, []));
+
+/* A CSV file for a herd or group: filter it before the cows are added. */
+let file = null;       // {kind, id, name, head, rows, cow: column with the cow number}
+
+// Splits a CSV file into rows of cells. Cells in "quotes" may contain the separator.
+function readTable(text) {
+  const clean = text.replace(/^\ufeff/, ''), first = clean.split(/\r?\n/)[0];
+  const sep = first.includes('\t') ? '\t' : first.includes(';') ? ';' : ',';
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i <= clean.length; i++) {
+    const c = clean[i];
+    if (quoted && c === '"' && clean[i + 1] === '"') { cell += '"'; i++; }
+    else if (c === '"') quoted = !quoted;
+    else if (c === undefined || (!quoted && (c === sep || c === '\n'))) {
+      row.push(cell.trim()); cell = '';
+      if (c !== sep) { if (row.some(x => x)) rows.push(row); row = []; }
+    } else if (c !== '\r') cell += c;
+  }
+  return rows;
+}
+const cowIn = cell => { const n = (cell || '').replace(/\s/g, ''); return byTag[n] ? n : byEid[n]?.tag; };
+
+function openFile(x, kind, text) {
+  const rows = readTable(text);
+  if (!rows.length) return toast('That file is empty', true);
+  // The first line is a heading if it has no cow in it and no numbers in its first cell.
+  const heading = !rows[0].some(cowIn) && !/\d{2}/.test(rows[0][0]);
+  const width = Math.max(...rows.map(r => r.length));
+  const names = heading ? rows.shift() : [];
+  const head = Array.from({length: width}, (_, i) => names[i] || 'Column ' + (i + 1));
+  // The cow number is in the column called Cow, Tag, Number or EID. If there is none, the first.
+  const named = [/^(cow|tag|cow ?(number|no)|number)$/i, /^eid$/i].map(re => head.findIndex(h => re.test(h))).find(i => i >= 0);
+  const cow = named ?? 0;
+  if (!rows.some(r => cowIn(r[cow])))
+    return toast('No cows from the herd list in that file. The cow number or EID must be in the first column.', true);
+  file = {kind, id: x.id, name: x.name, rows, cow};
+  $('cf-title').textContent = kind === 'draft' ? 'Filter the file' : 'Add to ' + x.name;
+  drawTable(head);
+  $('cf').showModal();
+}
+
+// "3.5" -> 3.5, "1,200" -> 1200, "abc" or "" -> null.
+function toNumber(text) {
+  const t = String(text ?? '').replace(/\s/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null;
+}
+
+// The whole file as a table. Every column has its own filter, every cow a tick box.
+function drawTable(head) {
+  const filters = head.map((h, i) => {
+    const values = [...new Set(file.rows.map(r => r[i] || ''))];
+    // A column of numbers (BCS, SCC...) is filtered between two values.
+    const numbers = values.filter(v => v).map(toNumber);
+    if (i !== file.cow && !/eid/i.test(h) && numbers.length && numbers.every(n => n !== null)) {
+      const box = (kind, text) => `<input data-col="${i}" data-kind="${kind}" inputmode="decimal" placeholder="${text}" aria-label="${esc(h)} ${kind === 'min' ? 'from' : 'to'}">`;
+      return `<div class="range">${box('min', 'From ' + Math.min(...numbers))}${box('max', 'To ' + Math.max(...numbers))}</div>`;
+    }
+    // A column with a few different values gets a list to pick from; the others a search box.
+    if (values.length > 25 || i === file.cow)
+      return `<input data-col="${i}" placeholder="Search" aria-label="Search ${esc(h)}">`;
+    return `<select data-col="${i}" aria-label="Filter ${esc(h)}"><option value="">All</option>`
+      + values.sort((a, b) => a.localeCompare(b, 'en', {numeric: true}))
+        .map(v => `<option value="=${esc(v)}">${esc(v || '(empty)')}</option>`).join('') + '</select>';
+  });
+  $('cf-table').innerHTML = `<thead><tr><th></th>${head.map((h, i) => `<th>${esc(h)}${filters[i]}</th>`).join('')}</tr></thead><tbody>`
+    + file.rows.map(r => {
+      const ok = cowIn(r[file.cow]);
+      return `<tr${ok ? '' : ' class="missing"'}><td><input type="checkbox" class="tick"${ok ? ' checked' : ' disabled'} aria-label="Select ${esc(r[file.cow])}"></td>`
+        + head.map((h, i) => `<td>${esc(r[i] || '')}</td>`).join('') + '</tr>';
+    }).join('') + '</tbody>';
+  countFile();
+}
+const fileRows = () => [...$('cf-table').tBodies[0].rows];
+
+function filterTable() {
+  const wanted = [...$('cf-table').querySelectorAll('[data-col]')].filter(f => f.value)
+    .map(f => ({col: Number(f.dataset.col), kind: f.dataset.kind, exact: f.tagName === 'SELECT', text: f.value}));
+  fileRows().forEach((tr, n) => {
+    tr.hidden = !wanted.every(w => {
+      const cell = file.rows[n][w.col] || '';
+      if (w.kind) {
+        const limit = toNumber(w.text), v = toNumber(cell);
+        if (limit === null) return true;             // still typing
+        return v !== null && (w.kind === 'min' ? v >= limit : v <= limit);
+      }
+      return w.exact ? '=' + cell === w.text : cell.toLowerCase().includes(w.text.trim().toLowerCase());
+    });
+  });
+  countFile();
+}
+
+// The cows that are shown AND ticked.
+function filtered() {
+  const picked = fileRows().map((tr, n) => !tr.hidden && tr.querySelector('input').checked ? cowIn(file.rows[n][file.cow]) : null);
+  return [...new Set(picked.filter(Boolean))];
+}
+function countFile() {
+  const shown = fileRows().filter(tr => !tr.hidden);
+  const boxes = shown.map(tr => tr.querySelector('input')).filter(b => !b.disabled);
+  const n = filtered().length;
+  $('cf-toggle').textContent = boxes.length && boxes.every(b => b.checked) ? 'Deselect all' : 'Select all';
+  $('cf-toggle').disabled = !boxes.length;
+  $('cf-shown').textContent = `${shown.length} of ${file.rows.length} lines`;
+  $('cf-ok').textContent = `${file.kind === 'draft' ? 'Use' : 'Add'} ${cowCount(n)}`;
+  $('cf-ok').disabled = !n;
+  const missing = fileRows().filter(tr => tr.classList.contains('missing')).length;
+  $('cf-note').textContent = missing ? `Grey lines (${missing}) are not in the herd list. They are left out.` : '';
+}
+$('cf-table').oninput = e => e.target.dataset.col !== undefined ? filterTable() : countFile();
+// Tapping anywhere on a line ticks or unticks that cow.
+$('cf-table').onclick = e => {
+  if (e.target.closest('input, select, th')) return;
+  e.target.closest('tr')?.querySelector('input').click();
+};
+$('cf-toggle').onclick = () => {
+  const boxes = fileRows().filter(tr => !tr.hidden).map(tr => tr.querySelector('input')).filter(b => !b.disabled);
+  const all = boxes.every(b => b.checked);
+  boxes.forEach(b => b.checked = !all);
+  countFile();
+};
+$('cf-clear').onclick = () => {
+  $('cf-table').querySelectorAll('[data-col]').forEach(f => f.value = '');
+  filterTable();
+};
+$('cf-cancel').onclick = () => $('cf').close();
+$('cf-ok').onclick = () => {
+  const found = filtered();
+  $('cf').close();
+  if (file.kind === 'draft') return useFiltered(found);
+  send('list', {kind: file.kind, id: file.id, add: found},
+    `${cowCount(found.length)} ${file.kind === 'herd' ? 'moved' : 'added'} to ${file.name}`);
+};
+
+$('herds').onchange = $('groups').onchange = async e => {
+  const input = e.target, f = input.type === 'file' && input.files[0];
+  if (!f) return;
+  const [kind, id] = input.dataset.key.split('|');
+  const x = data[kind + 's'].find(x => x.id == id);
+  if (f.size > 500000) { input.value = ''; return toast('That file is too big', true); }
+  const text = await f.text();
+  input.value = '';                      // so the same file can be chosen again
+  openFile(x, kind, text);
+};
+
+$('herds').onclick = $('groups').onclick = async e => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const [kind, id] = b.dataset.key.split('|');
+  const x = data[kind + 's'].find(x => x.id == id), change = {kind, id: x.id};
+  if (b.dataset.do === 'draft') x.tags.length ? useCows(x.tags) : toast(`This ${kind} has no cows`, true);
+  if (b.dataset.do === 'rename') {
+    const name = await ask('New name', 'Save', x.name);
+    if (name && name !== x.name) send('list', {...change, name}, 'Name changed');
+  }
+  if (b.dataset.do === 'delete' && await ask(`Delete the ${kind} "${x.name}"? The cows are not deleted.`, 'Delete'))
+    send('list_delete', change, `${cap(kind)} deleted`);
+  if (b.dataset.do === 'move') pickList([b.dataset.tag], x.id);
+  if (b.dataset.do === 'out') send('list', {...change, remove: [b.dataset.tag]}, `Cow ${b.dataset.tag} taken out`);
+  if (b.dataset.do === 'add') {
+    const typed = [...new Set(b.previousElementSibling.value.split(/[\s,;]+/).filter(Boolean))];
+    const missing = typed.filter(t => !byTag[t]);
+    if (!typed.length) return toast('Type a cow number first', true);
+    if (missing.length) return toast('Not in the herd list: ' + missing.slice(0, 8).join(', '), true);
+    send('list', {...change, add: typed}, `${cowCount(typed.length)} added to ${x.name}`);
+  }
+};
+
+const SETTINGS = [
+  ['Times, in seconds'],
+  ['open_delay', 'Wait before the gate opens'],
+  ['close_delay', 'Wait before the gate closes'],
+  ['max_open', 'Longest time a gate stays open'],
+  ['Cow standing still'],
+  ['standing_time', 'Seconds before a touch'],
+  ['touch_length', 'Length of a touch, seconds'],
+  ['max_touches', 'Most touches for one cow'],
+  ['Cow stuck in a gate'],
+  ['release_after', 'Seconds stuck before the air is released'],
+  ['release_time', 'Seconds without air (0 = never)'],
+  ['max_releases', 'Most tries for one cow'],
+  ['Milking times'],
+  ['am_start', 'AM milking starts at'],
+  ['pm_start', 'PM milking starts at'],
+  ['Unknown cows'],
+  ['draft_unidentified', 'Draft cows with no tag read'],
+  ['unidentified_side', 'Send them', [['left', 'Left'], ['right', 'Right']]],
+  ['unidentified_session', 'At which milking', [['AM', 'AM'], ['PM', 'PM'], ['both', 'Both']]],
+  ['Other'],
+  ['draft_again', 'Draft a cow again if she comes back'],
+  ['centre_sensor', 'There is a centre sensor'],
+  ['centre_touch_gate', 'Gate that touches in the centre', [['left', 'Left'], ['right', 'Right'], ['both', 'Both']]],
+];
+function drawSettings() {
+  const s = data.settings[view];
+  $('settings').dataset.shed = view;
+  $('settings-title').textContent = 'Settings for ' + data.sheds[view];
+  $('settings').innerHTML = SETTINGS.map(([key, label, options]) => {
+    if (!label) return `<h3>${key}</h3>`;
+    const field = key.endsWith('_start') ? `<input type="time" name="${key}" value="${s[key]}" required>`
+      : options ? `<select name="${key}">${options.map(([v, t]) => `<option value="${v}"${s[key] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`
+      : typeof s[key] === 'boolean' ? `<input type="checkbox" name="${key}"${s[key] ? ' checked' : ''}>`
+      : `<input type="number" name="${key}" min="0" max="120" step="${key.startsWith('max_') && key !== 'max_open' ? 1 : 0.1}" value="${s[key]}" required>`;
+    return `<label class="setting"><span>${label}</span>${field}</label>`;
+  }).join('') + '<button class="btn wide">Save settings</button>';
+}
+$('settings').onsubmit = e => {
+  e.preventDefault();
+  const body = {shed: view};
+  [...e.target.elements].filter(f => f.name).forEach(f =>
+    body[f.name] = f.type === 'checkbox' ? f.checked : f.type === 'number' ? Number(f.value) : f.value);
+  send('settings', body, 'Settings saved for ' + data.sheds[view]);
+};
+
+/* ---------- report ---------- */
+const local = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+async function showReport() {
+  const from = new Date($('r-from').value).getTime() / 1000 || 0;
+  const to = $('r-to').value ? new Date($('r-to').value).getTime() / 1000 + 59 : 9e12;
+  try { report = await get(`/api/passes?from=${from}&to=${to}&shed=${view}`); }
+  catch (e) { return toast('No connection to the gate', true); }
+  drawReport();
+}
+
+// Every column of the report can be filtered.
+//   search: shows lines containing the text.  list: pick one value.  min: this number or more.
+const when = p => new Date(p.at * 1000).toLocaleString('en-NZ', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false});
+const COLUMNS = [
+  {name: 'Time', type: 'search', value: when},
+  {name: 'Cow', type: 'search', value: p => p.tag || '?', html: p => earTag(p.tag)},
+  {name: 'Went', type: 'list', value: p => WENT[p.went], cls: p => 'side ' + p.went},
+  {name: 'Reason', type: 'list', value: p => p.why || ''},
+  {name: 'At reader', type: 'min', value: p => p.reader_s, unit: ' s'},
+  {name: 'Front', type: 'min', value: p => p.front_s, unit: ' s'},
+  {name: 'Gate open', type: 'min', value: p => p.open_s, unit: ' s'},
+  {name: 'Touches', type: 'min', value: p => p.touches},
+  {name: 'Errors', type: 'errors', value: p => p.errors.join(' '), cls: () => 'side unknown'},
+];
+const colFilter = {};            // column number -> what was typed or picked
+
+// The Drafted report: only cows sent left or right, with time, cow, side and reason.
+const draftedOnly = () => pick('r-kind') === 'drafted';
+let milkingCows = false;         // opened from a count on the Gate page
+// Like the counts: a cow seen twice is listed once, where she went last.
+function lastPasses() {
+  const seen = new Set();
+  return [...report].sort((a, b) => b.at - a.at).filter(p => {
+    const cow = p.tag || p.eid || p;
+    if (!['left', 'centre', 'right'].includes(p.went) || seen.has(cow)) return false;
+    seen.add(cow);
+    return true;
+  });
+}
+const rows = () => milkingCows ? lastPasses()
+  : draftedOnly() ? report.filter(p => p.went === 'left' || p.went === 'right') : report;
+// Reader and gate times, touches and errors are still recorded (and in the All cows CSV),
+// but not shown on screen: normal users do not need them.
+const columns = () => COLUMNS.slice(0, 4);
+const colName = c => draftedOnly() && c.name === 'Went' ? 'Side' : c.name;
+
+function matches(p) {
+  return Object.entries(colFilter).every(([i, want]) => {
+    const c = columns()[i];
+    if (!c) return true;                      // a column this report does not show
+    const v = c.value(p);
+    if (want === '') return true;
+    if (c.type === 'search') return String(v).toLowerCase().includes(want.trim().toLowerCase());
+    if (c.type === 'list') return '=' + v === want;
+    if (c.type === 'min') return v >= Number(want);
+    return want === 'yes' ? p.errors.length > 0 : p.errors.length === 0;
+  });
+}
+const shownPasses = () => rows().filter(matches);
+
+function filterBox(c, i) {
+  const now = colFilter[i] || '', label = `Filter ${colName(c)}`;
+  if (c.type === 'search') return `<input data-col="${i}" value="${esc(now)}" placeholder="Search" aria-label="${label}">`;
+  if (c.type === 'min') return `<input data-col="${i}" value="${esc(now)}" type="number" min="0" step="any" placeholder="Min" aria-label="${label}, this number or more">`;
+  const opt = (v, text) => `<option value="${esc(v)}"${v === now ? ' selected' : ''}>${esc(text)}</option>`;
+  let options;
+  if (c.type === 'errors') options = opt('yes', 'With errors') + opt('no', 'No errors');
+  else {
+    const values = new Set(rows().map(p => '=' + c.value(p)));
+    if (now) values.add(now);
+    options = [...values].sort().map(v => opt(v, v.slice(1) || '(none)')).join('');
+  }
+  return `<select data-col="${i}" aria-label="${label}">${opt('', 'All')}${options}</select>`;
+}
+
+function drawReport() {
+  $('r-title').textContent = milkingCows ? 'Cows this milking' : draftedOnly() ? 'Drafted cows' : 'Cows through the gate';
+  $('r-table').innerHTML = rows().length
+    ? `<table><thead><tr><th><input type="checkbox" class="tick" id="r-all" aria-label="Select all cows"></th>`
+      + columns().map((c, i) => `<th>${colName(c)}${filterBox(c, i)}</th>`).join('') + '</tr></thead><tbody></tbody></table>'
+    : `<p class="empty">No ${draftedOnly() ? 'drafted cows' : 'cows'} in this time.</p>`;
+  drawRows();
+}
+// Only the lines are drawn again while typing, so the filter boxes keep the cursor.
+function drawRows() {
+  const body = $('r-table').querySelector('tbody'), shown = shownPasses();
+  if (body) body.innerHTML = shown.length ? shown.slice(0, 500).map(p =>
+    `<tr><td>${byTag[p.tag] ? `<input type="checkbox" class="tick" data-tick="${esc(p.tag)}" aria-label="Select cow ${esc(p.tag)}">` : ''}</td>`
+    + columns().map(c => `<td${c.cls ? ` class="${c.cls(p)}"` : ''}>${c.html ? c.html(p) : esc(c.value(p)) + (c.unit || '')}</td>`).join('') + '</tr>').join('')
+    : `<tr><td colspan="${columns().length + 1}" class="empty">No cows match these filters.</td></tr>`;
+  $('r-clear').hidden = !Object.values(colFilter).some(v => v);
+  drawTicks();
+}
+$('r-table').oninput = e => {
+  if (e.target.dataset.col === undefined) return;
+  colFilter[e.target.dataset.col] = e.target.value;
+  drawRows();
+};
+$('r-clear').onclick = () => {
+  Object.keys(colFilter).forEach(k => delete colFilter[k]);
+  drawReport();
+};
+const unticked = new Set();      // cows the person has taken out of the selection
+const listTags = () => [...new Set(shownPasses().map(p => p.tag).filter(t => byTag[t]))];
+const reportTags = () => listTags().filter(t => !unticked.has(t));
+function drawTicks() {
+  const all = listTags().length, picked = reportTags().length;
+  const lines = shownPasses().length;
+  const total = rows().length;
+  $('r-count').textContent = `${lines === total ? lines : lines + ' of ' + total} ${milkingCows ? 'cows' : draftedOnly() ? 'drafts' : 'passes'}. ${picked} of ${all} cows selected.`;
+  document.querySelectorAll('[data-tick]').forEach(b => b.checked = !unticked.has(b.dataset.tick));
+  $('r-toggle').textContent = all && picked === all ? 'Deselect all' : 'Select all';
+  $('r-toggle').disabled = !all;
+  const top = $('r-all');
+  if (top) { top.checked = picked > 0 && picked === all; top.indeterminate = picked > 0 && picked < all; }
+}
+$('r-table').onchange = e => {
+  const b = e.target;
+  if (b.id === 'r-all') listTags().forEach(t => b.checked ? unticked.delete(t) : unticked.add(t));
+  else if (b.dataset.tick) b.checked ? unticked.delete(b.dataset.tick) : unticked.add(b.dataset.tick);
+  drawTicks();
+};
+// Tapping anywhere on a line ticks or unticks that cow.
+$('r-table').onclick = e => {
+  if (e.target.closest('input, select, th')) return;
+  e.target.closest('tr')?.querySelector('[data-tick]')?.click();
+};
+$('r-toggle').onclick = () => {
+  const allPicked = reportTags().length === listTags().length;
+  listTags().forEach(t => allPicked ? unticked.add(t) : unticked.delete(t));
+  drawTicks();
+};
+$('r-show').onclick = () => { milkingCows = false; unticked.clear(); showReport(); };
+document.querySelectorAll('input[name=r-kind]').forEach(b => b.onchange = () => { milkingCows = false; unticked.clear(); drawReport(); });
+// Back to the plain report: today, every cow through the gate, no filters.
+$('r-reset').onclick = () => {
+  $('r-from').value = local(new Date()).slice(0, 10) + 'T00:00';
+  $('r-to').value = '';
+  document.querySelector('input[name=r-kind][value=all]').checked = true;
+  Object.keys(colFilter).forEach(k => delete colFilter[k]);
+  $('r-show').click();
+};
+// Tapping a count on the Gate page opens the report with those cows.
+document.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
+  if (!live) return;
+  $('r-from').value = local(new Date(live.sheds[view].started * 1000));
+  $('r-to').value = '';
+  document.querySelector('input[name=r-kind][value=all]').checked = true;
+  Object.keys(colFilter).forEach(k => delete colFilter[k]);
+  if (b.dataset.count !== 'total') colFilter[2] = '=' + WENT[b.dataset.count];
+  unticked.clear();
+  milkingCows = true;
+  show('report');
+});
+let picked = [];
+// fromHerd is given when moving a cow out of that herd: then only the other herds are offered.
+function pickList(tags, fromHerd) {
+  picked = tags;
+  const moving = fromHerd !== undefined;
+  $('to-title').textContent = moving ? `Move cow ${tags[0]} to...` : `Add ${cowCount(tags.length)} to...`;
+  $('to-herd-title').hidden = moving;
+  $('to-group-title').hidden = $('to-groups').hidden = moving;
+  ['herd', 'group'].forEach(kind => $(`to-${kind}s`).innerHTML = data[kind + 's'].filter(x => x.id !== fromHerd).map(x =>
+    `<button class="btn plain" data-to="${kind}|${x.id}">${esc(x.name)} (${x.tags.length})</button>`).join('')
+    + `<button class="btn plain" data-to="${kind}|new">+ New ${kind}</button>`);
+  $('to-list').showModal();
+}
+$('to-cancel').onclick = () => $('to-list').close();
+$('to-list').onclick = e => {
+  const b = e.target.closest('[data-to]');
+  if (!b) return;
+  const [kind, id] = b.dataset.to.split('|'), tags = picked;
+  $('to-list').close();
+  if (id === 'new') return newList(kind, tags);
+  const x = data[kind + 's'].find(x => x.id == id);
+  send('list', {kind, id: x.id, add: tags}, `${cowCount(tags.length)} ${kind === 'herd' ? 'moved' : 'added'} to ${x.name}`);
+};
+$('r-draft').onclick = () => reportTags().length ? useCows(reportTags()) : toast('Select some cows first', true);
+$('r-group').onclick = () => reportTags().length ? pickList(reportTags()) : toast('Select some cows first', true);
+
+function csvCell(value) {
+  let t = String(value ?? '');
+  if (/^[=+\-@]/.test(t)) t = "'" + t;          // so a spreadsheet never runs it as a formula
+  return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function makeCsv(rows) {
+  const head = ['Date', 'Time', 'Cow', 'EID', 'Went', 'Reason', 'Seconds at reader', 'Seconds at front',
+                'Seconds at left', 'Seconds at right', 'Seconds at centre', 'Seconds gate open', 'Touches', 'Errors'];
+  const lines = rows.map(p => {
+    const d = new Date(p.at * 1000);
+    // The space in the EID stops a spreadsheet rounding the long number.
+    const eid = p.eid.length === 15 ? p.eid.slice(0, 3) + ' ' + p.eid.slice(3) : p.eid;
+    return [d.toLocaleDateString('en-NZ'), d.toLocaleTimeString('en-NZ', {hour12: false}), p.tag, eid, WENT[p.went], p.why,
+            p.reader_s, p.front_s, p.left_s, p.right_s, p.centre_s, p.open_s, p.touches, p.errors.join(' ')];
+  });
+  let table = [head, ...lines];
+  if (draftedOnly()) table = table.map((r, i) => i ? r.slice(0, 6) : ['Date', 'Time', 'Cow', 'EID', 'Side', 'Reason']);
+  return table.map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+function download(rows, what) {
+  if (!rows.length) return toast(what === 'selected' ? 'Select some cows first' : 'There are no cows to download', true);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + makeCsv(rows)], {type: 'text/csv'}));
+  a.download = `gate-${view}-${draftedOnly() ? 'drafted-' : ''}${what}-${local(new Date()).slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('r-csv').onclick = () => {
+  if (!shownPasses().length) return toast('There are no cows to download', true);
+  const n = reportTags().length;
+  $('r-csv-all').textContent = `All cows (${listTags().length})`;
+  $('r-csv-picked').textContent = `Selected cows (${n})`;
+  $('r-csv-picked').disabled = !n;
+  $('csv-ask').showModal();
+};
+$('csv-cancel').onclick = () => $('csv-ask').close();
+$('r-csv-all').onclick = () => { $('csv-ask').close(); download(shownPasses(), 'all'); };
+$('r-csv-picked').onclick = () => {
+  $('csv-ask').close();
+  const picked = new Set(reportTags());
+  download(shownPasses().filter(p => picked.has(p.tag)), 'selected');
+};
+
+/* ---------- away from the shed: the same page, through Firebase ---------- */
+// The gate writes state/..., the app writes commands/... and the gate answers in results/...
+// Who may do what is checked by Firebase (firebase-rules.json), not by this page.
+const FIREBASE = {
+  apiKey: 'AIzaSyA38MULDhXRVW-2xxp6gZhS-w5ZbcGq07k',       // not secret
+  authDomain: 'drafting-gate.firebaseapp.com',
+  databaseURL: 'https://drafting-gate-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'drafting-gate',
+  appId: '1:30636091259:web:81b7a767d2fe4375893fde',
+};
+const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+let fb;                                   // {D: database functions, db, uid}
+const gate = {raw: {}, beat: 0, offset: 0, connected: false};
+// The gate says "I am here" every 20 seconds.
+const gateOnline = () => gate.connected && Date.now() + gate.offset - gate.beat < 70000;
+
+function signInScreen(text, button, action) {
+  $('signin').hidden = false;
+  $('signin-text').textContent = text;
+  $('signin-button').hidden = !button;
+  $('signin-button').textContent = button || '';
+  $('signin-button').onclick = action || null;
+}
+
+// Finishes when someone who is allowed has signed in and the gate's data is here.
+async function connectCloud() {
+  const again = () => location.reload();
+  signInScreen('Connecting.');
+  let F, A, D;
+  try { [F, A, D] = await Promise.all(['app', 'auth', 'database'].map(n => import(`${SDK}firebase-${n}.js`))); }
+  catch (e) { signInScreen('No internet.', 'Try again', again); return new Promise(() => {}); }
+  const app = F.initializeApp(FIREBASE), auth = A.getAuth(app), db = D.getDatabase(app);
+  const out = () => A.signOut(auth).then(again);
+  $('signout').onclick = out;
+
+  return new Promise(ready => {
+    const stop = A.onAuthStateChanged(auth, async user => {
+      if (!user) return signInScreen('Sign in to see the gate.', 'Sign in with Google',
+        () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(() => toast('The sign-in did not finish', true)));
+      signInScreen('Connecting.');
+      let role;
+      try { role = (await D.get(D.ref(db, `users/${user.uid}/role`))).val(); }
+      catch (e) { return signInScreen('No connection.', 'Try again', again); }
+      if (role !== 'manager' && role !== 'worker')
+        return signInScreen(`${user.email} is not allowed yet. Send this code to the manager: ${user.uid}`, 'Use another account', out);
+      stop();
+      fb = {D, db, uid: user.uid};
+      document.body.classList.toggle('worker', role === 'worker');
+      $('signout').hidden = false;
+      const watch = (path, use) => D.onValue(D.ref(db, path), s => use(s.val()));
+      watch('.info/serverTimeOffset', v => gate.offset = v || 0);
+      watch('.info/connected', v => gate.connected = !!v);
+      watch('state/beat', v => gate.beat = v || 0);
+      let started = false;
+      ['herd', 'data', 'live'].forEach(name => watch('state/' + name, v => {
+        if (!v) return started || signInScreen('The gate has not sent anything yet. Connect it in Setup, on the gate.', 'Sign out', out);
+        gate.raw[name] = v;
+        if (name === 'data' && data) { data = JSON.parse(v); drawData(); }
+        if (!started && gate.raw.herd && gate.raw.data && gate.raw.live) {
+          started = true;
+          $('signin').hidden = true;
+          ready();
+        }
+      }));
+    });
+  });
+}
+
+async function cloudGet(url) {
+  const u = new URL(url, location.origin), what = u.pathname.slice(5);        // after /api/
+  if (what !== 'passes') return JSON.parse(gate.raw[what]);
+  // The report: the gate keeps one piece for each day, for the last 60 days.
+  const from = Number(u.searchParams.get('from')), to = Number(u.searchParams.get('to')), shed = u.searchParams.get('shed');
+  const noon = t => { const d = new Date(t * 1000); d.setHours(12, 0, 0, 0); return d; };
+  const now = Date.now() / 1000, days = [];
+  for (let d = noon(Math.max(from, now - 60 * 86400)); d <= noon(Math.min(to, now)); d.setDate(d.getDate() + 1))
+    days.push(local(d).slice(0, 10));
+  const got = await Promise.all(days.map(day => fb.D.get(fb.D.ref(fb.db, 'state/days/' + day))));
+  return got.flatMap(s => JSON.parse(s.val() || '[]'))
+    .filter(p => p.at >= from && p.at <= to && (!shed || (p.shed || '1') === shed))
+    .sort((a, b) => b.at - a.at);
+}
+
+async function cloudSend(what, body, done) {
+  const {D, db, uid} = fb;
+  if (!gateOnline()) { toast('The gate is offline. Nothing was changed.', true); return false; }
+  const command = D.push(D.ref(db, 'commands'));
+  let stop, timer;
+  const answer = new Promise(resolve => {
+    stop = D.onValue(D.ref(db, `results/${uid}/${command.key}`), s => s.val() && resolve(s.val()), () => resolve(null));
+    timer = setTimeout(() => resolve(null), 12000);
+  });
+  const finish = () => { stop(); clearTimeout(timer); };
+  try { await D.set(command, {do: what, body: JSON.stringify(body), by: uid, at: D.serverTimestamp()}); }
+  catch (e) { finish(); toast('You are not allowed to do that', true); return false; }
+  const reply = await answer;
+  finish();
+  if (!reply) { toast('Sent. The gate has not answered yet.'); return true; }
+  if (!reply.ok) { toast(reply.error, true); return false; }
+  data = JSON.parse(gate.raw.data);          // the gate sends the new drafts before its answer
+  drawData();
+  if (done) toast(done);
+  return true;
+}
+
+/* ---------- remote, test, tabs ---------- */
+$('banner-off').onclick = () => visible().filter(id => live.sheds[id].manual)
+  .forEach(id => send('manual', {shed: id, on: false}));
+document.querySelectorAll('[data-way]').forEach(b => b.onclick = () =>
+  view && send('remote', {shed: view, way: b.dataset.way}));
+$('t-send').onclick = async () => {
+  if (await send('sim', {shed: view, tag: $('t-num').value.trim(), style: $('t-style').value})) show('gate');
+};
+
+function show(page) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + page));
+  document.querySelectorAll('nav button').forEach(b => b.toggleAttribute('aria-current', false));
+  const tab = page === 'live' ? 'setup' : page;       // Live data is inside Setup
+  document.querySelector(`nav [data-view=${tab}]`).setAttribute('aria-current', 'page');
+    if (page === 'report') showReport();
+  scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { milkingCows = false; show(b.dataset.view); });
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => show(b.dataset.open));
+
+(async function start() {
+  const today = new Date();
+  $('d-date').value = local(today).slice(0, 10);
+  $('r-from').value = local(today).slice(0, 10) + 'T00:00';
+  if (CLOUD) await connectCloud();
+  for (;;) {
+    try { herd = await get('/api/herd'); break; }
+    catch (e) { await new Promise(r => setTimeout(r, 2000)); }
+  }
+  herd.forEach(c => { if (c.tag) byTag[c.tag] = c; if (c.eid) byEid[c.eid] = c; });
+  quickCheck();
+  drawNewDraft();
+  if (location.pathname === '/remote') { document.body.classList.add('only-remote'); show('remote'); }
+  poll();
+})();
+</script>
+</body>
+</html>
