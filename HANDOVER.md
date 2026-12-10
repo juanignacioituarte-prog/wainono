@@ -1103,9 +1103,6 @@ Added 26 November 2026 (Zenbook):
   list now scroll together in `#sidebar-content` (the list has no scroll of
   its own): scrolling down moves the header away, the top brings it back.
   The computer keeps the scroll / wheel rule.
-- `new-look.html` (10 Dec 2026): a COPY of index.html v1.1.111 in the style
-  of the drafting gate app (night-blue bar, white rounded cards, Figtree).
-  It differs only by one style block before `</head>` (marked NEW LOOK) and
-  the title. It is the full working app on the same sheet. Changes to
-  index.html do NOT reach it: to refresh it, copy index.html again and put
-  the block back.
+- `new-look.html` (10 Dec 2026): a copy of the app in the drafting gate style.
+  Juani dismissed it for now; it was removed the same day and is in git
+  history (commit af1301b) if it is wanted again.
